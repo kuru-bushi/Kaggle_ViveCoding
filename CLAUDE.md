@@ -47,16 +47,37 @@
 
 > 理由: 学習は GPU 時間 / ディスク / メモリを長時間占有する。前提合意のないまま走らせると、ユーザーの想定とズレた成果物 (LB に出ない CSV、目的と違う構成 etc.) を作って時間を無駄にする。Cycle 01 v1 で実例あり (CSV 提出は Public LB の visible test 200 行しか採点されない、Code Competition は Notebook 提出が本筋)。
 
+#### 3-bis. 本番学習は Kaggle T4 上で行う / ローカル学習は原則しない（2026-05-30 ユーザー指示）
+
+- **本コンペは Code Competition**。提出物は CSV ではなく **Notebook（コード）**。`kaggle kernels push` でコードを上げると **Kaggle の T4 上で学習・推論が実行され**、そこで `submission.csv` が生成される。**学習を取りに行く場所は Kaggle であって、ローカル GPU ではない**。
+- したがって **提出のためにローカルでモデルを学習させる必要はない**。ローカルでやるのは **配線 smoke（コードが動くかの最小確認）だけ**。
+  - smoke = 数行データ・1 step・縮小 corpus で「retrieve → context → tokenize → 1 step → infer → csv 出力」が通るかの確認。**スコアは見ない**（val MAP@3=0 で正常）。internet OFF の Kaggle で実行が落ちて 1 提出を無駄にする事故を防ぐのが目的。
+- **「必要最低限」と言われた時のローカル学習は 3 分以内に収める**。どうしてもローカル学習が要る構成（例: ローカルで学習した重みを Kaggle Dataset 化する inference-only Notebook）でのみ、数十行・1 epoch 等の縮小設定で 3 分以内に走らせる。それ以外はローカル学習をしない。
+
 ### 4. Submit する前の確認（必須）
 
-`kaggle kernels push --accelerator <GPU>` で submit する直前に、必ず以下をユーザーに確認:
+#### 4-0. `push` と `submit` は明確に使い分ける（2026-05-30 ユーザー指示）
 
-1. **使用する GPU は `NvidiaTeslaT4` で良いか？** (デフォルト推奨。P100 / TPU を選ぶ特別な理由がある場合のみ別)
+Code Competition の提出は **2 段階の別操作**。混同しない:
+
+| 操作 | コマンド | 何が起きるか | 制限 | 並列 |
+|---|---|---|---|---|
+| **push（コードのアップロード + Kaggle 上で実行）** | `kaggle kernels push -p <dir>/` | Notebook が **Kaggle の T4 上で学習・推論**し、`/kaggle/working/submission.csv` を生成 | ほぼ無制限 | **複数 Notebook を同時に並列実行できる**（1 本の完了を待つ必要なし） |
+| **submit（出力 csv をコンペに提出）** | `kaggle competitions submit -c <comp> -k <kernel> -v <ver> -f submission.csv -m "<msg>"` | push 済 kernel の **実行完了後の出力**をリーダーボードに提出 → Public LB が出る | **Kaggle 5/日・自主 1/日** | 1 回 1 ファイル |
+
+- **順序**: `push`（アップロード+実行）→ kernel が COMPLETE → `submit`（提出）。**実行が終わるまで submit はできない**（出力 csv が無い）。
+- **「アップロードだけ」と言われたら `push` のみ**行い、`submit` はしない。push は quota が緩いので複数本を並列に上げてよい。
+- **submit は希少リソース**（自主 1/日）。複数 push して並列実行 → 結果が出揃ってから「どれを submit するか」を §5 の表でユーザー確認してから 1 本提出する、が基本動線。
+- CSV 直接 upload は 400 で弾かれる（必ず kernel 経由）。memory `reference-kaggle-code-competition-submit` 参照。
+
+#### 4-1. push / submit する直前に必ずユーザーに確認
+
+1. **使用する GPU は `NvidiaTeslaT4` で良いか？** (デフォルト推奨。P100 は最新 PyTorch と非互換でエラー多発、A100/H100 は Kaggle 無料枠に無い、TPU は移植コスト過大 → **T4 が現実的な最高選択**。`kaggle/README.md` 参照)
 2. 提出メッセージ (例: "01 v1 baseline DeBERTa MCQ")
 3. 1 日提出上限 (Kaggle 5/日, 自主 1/日) に達していないか — `data/tmp/last_submission.txt` で確認
 4. **そのサイクルの「提出予定ファイル × 提出状況」表を必ず提示する**（次項）
 
-→ ユーザーが OK と返したら push + submit。それまでは push しない（Code Competition は kernel commit のたびに quota を消費する）。
+→ ユーザーが OK と返したら push / submit。それまでは push しない（Code Competition は kernel commit のたびに quota を消費する）。「アップロードだけ」指示時は push のみで止める。
 
 ### 5. サイクルごとの提出ファイルは複数（必須提示の表）
 
@@ -115,6 +136,7 @@ WSL2 環境では多くの DL 経路が rate limit / NAT で 1–4 MB/s に張�
 | `docs/conventions.md` | 出力フォーマット・**loss 可視化(必須)**・**checkpoint/resume(必須)**・Python 環境・セキュリティ | **学習スクリプト (`NN_train_pred.py`) を書くとき**（loss 可視化と checkpoint の必須ルールあり、書く前に必ず読む）、EDA/score report のフォーマットを確認するとき |
 | `knowledge/README.md` | knowledge 階層規約・search の Q&A 運用・**score 記載の R1–R5 必須規約** | knowledge にメモを置くとき、**score report / 振り返り文書を書くとき**（R1–R5 の必須考察規約があるので書く前に必ず読む） |
 | `knowledge/NN_<title>.md` | Cycle 横断で参照する一般知識 | kaggler 手法・auth/submission 手順など汎用知識を参照するとき |
+| `knowledge/12_web_fetch_jina_reader.md` | **JS 描画ページ（Kaggle Discussion/Writeup 等）の本文取得手段** | **Kaggle 記事・解法 writeup など Web 記事の本文を取りたいとき**（素の WebFetch/curl は失敗する。`r.jina.ai` Reader 経由を第一手段にする） |
 | `knowledge/NN/` | Cycle NN 専用の採用案・別案・ensemble 詳細・hyperparam 結果 | 該当 Cycle の手法を確認/設計するとき、提出予定ファイルを導くとき |
 | `knowledge/search/` | 人間が手動で調べた調査メモ | 既存調査を参照するとき。**その内容への追加質問は新規ファイルを作らず既存ファイル末尾に追記**（運用は `knowledge/README.md` 参照） |
 | `report/README.md` | EDA / score report に含めるべき項目・学習曲線の運用 | report を書く前に項目を確認するとき |

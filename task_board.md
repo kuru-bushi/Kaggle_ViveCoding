@@ -91,14 +91,18 @@
 - [ ] context 付き MCQ 学習 + 推論
 - [ ] CV / LB を Cycle 01 v1 と比較
 
-### 🔵 TODO (後で: Cycle 02 — dataset 改良)
+### 🔵 TODO (後で: Cycle 02 — RAG 作り替え + 記事構成 ensemble)
 
-- [ ] cirrussearch wiki dump 取得 (詳細: `knowledge/02/dataset_improvements.md`)
-- [ ] 既存 chunk 化パイプラインを cirrussearch 入力に対応
-- [ ] FAISS index 再構築
-- [ ] Cycle 01 の他要素はそのまま流用、retrieval 部分のみ差し替え
-- [ ] Cycle 01 比のスコア差を `report/02_score_report.md` に記録
-- [ ] commit (`02 cirrussearch dataset ...`)
+**2026-05-30 方針更新**: 記事 (days 7th) を `r.jina.ai` 経由で全文再取得し、手元前提の誤りが判明。
+**コーパスは cirrussearch ではなく Wikipedia-20230801 (bwandowando)**（cirrussearch は記事に出てこない）。
+Cycle 02 の案を 3 つに整理（ビルド順: 案③ → 案② → 案①）:
+
+- [ ] **案③ retrieval 改善** (`knowledge/02/cycle02_7_rag_improved.md`) — reranker(bge-reranker-v2-m3) + hybrid + embedder ablation。**最初に着手**（他案の前提）
+- [ ] **案② 既存 3 DeBERTa で ensemble** (`knowledge/02/cycle02_6_cycle01_models_days_ensemble.md`) — m1/m2/m3 × context の weighted mean+max。新規学習不要・**最速で Cycle01 超え**
+- [ ] **案① 記事忠実レプリカ** (`knowledge/02/cycle02_5_days_faithful_replica.md`) — 全 11 モデル(8 DeBERTa + 3 LLM)。reference target、LLM 追加は余力時
+- [ ] ablation: reranker 有無 / hybrid fusion / context 軸 / weight を `report/02_score_report.md` に記録
+- [ ] commit (`02 rag rebuild + days-style ensemble ...`)
+- ⚠️ 旧計画 `dataset_improvements.md` / `wikipedia_retrieval_plan.md` の cirrussearch 前提は案③が上書き
 
 ### 🔵 TODO (後で: Cycle 03+)
 

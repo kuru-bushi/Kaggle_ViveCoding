@@ -1,0 +1,21 @@
+{
+  "id": "kunihiro1997/llm-science-exam-02-rag-ensemble",
+  "title": "LLM Science Exam 02 rag ensemble",
+  "code_file": "02_rag_ensemble.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "radek1/deberta-v3-large-hf-weights",
+    "nags98/openassistantreward-model-deberta-v3-large-v2",
+    "katwooo/deberta-v3-large-squad2",
+    "mbanaei/all-paraphs-parsed-expanded"
+  ],
+  "competition_sources": [
+    "kaggle-llm-science-exam"
+  ],
+  "kernel_sources": []
+}
