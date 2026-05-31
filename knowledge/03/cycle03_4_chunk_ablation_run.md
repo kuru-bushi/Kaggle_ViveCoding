@@ -1,0 +1,70 @@
+# Cycle 03: chunk size ablation — push 記録と実行ログ
+
+> **このファイルの役割**: Cycle 03 で **Kaggle に push した chunk-size ablation 3 本**の内容・目的・実行状況を記録する（push したものの単一記録）。スコアの正本は [[../../report/03_score_report.md]]、設計は [[cycle03_2_rag_ablation_list]] の B1。
+
+最終更新: 2026-05-31
+
+---
+
+## 0. 目的（最重要）— これは RAG の検討である
+
+本 ablation の目的は **RAG（retrieval-augmented）の有用性を評価すること**、その中でも **「chunk size（検索の分割単位）を変えると精度がどう変わるか」（[[cycle03_2_rag_ablation_list]] B1）** を切り出して測ること。
+
+- Cycle 03 全体の方針: **reader を m2 単独に固定して単純化し、浮いた予算を RAG の系統 ablation に投じる**（[[cycle03_1_plan]]）。複雑な ensemble/cascade は使わない（Cycle 02 で「複雑さ≠精度」が判明したため）。
+- Step 0 で「RAG は効く（純効果 +0.1167）」を統制実験で確認済（[[../../report/03_score_report.md]]）。本 run はその次の問い **「RAG の chunk size をどう設計すれば retrieval が良くなるか」** に答える。
+- **1 変数 ablation**: chunk size 以外（reader / retriever / top-k / max_len / split）は全モード固定。LB/val 差は chunk size のみに帰属する。
+
+---
+
+## 1. push した 3 本（reader = m2 単独・chunk のみ可変）
+
+| kernel id | CHUNK_MODE | chunk 粒度 | dir |
+|---|---|---|---|
+| `kunihiro1997/llm-science-exam-03-chunk-sentence` | `sentence` | 文単位（最小）| `kaggle/03_chunk_sentence/` |
+| `kunihiro1997/llm-science-exam-03-chunk-token256` | `token256` | ~256token(≈200word) 窓（中）| `kaggle/03_chunk_token256/` |
+| `kunihiro1997/llm-science-exam-03-chunk-paragraph` | `paragraph` | 段落そのまま（最大・Cycle02 相当）| `kaggle/03_chunk_paragraph/` |
+
+### 全モード共通の固定条件（chunk 以外は同一）
+- **reader**: `OpenAssistant/reward-model-deberta-v3-large-v2`（= Cycle 01 最良 single の m2）**1 モデルのみ**。ensemble/cascade なし。
+- **retriever**: TF-IDF（1-2gram, max_features=2,000,000）on コーパス `search_text`。
+- **コーパス**: `mbanaei/all-paraphs-parsed-expanded`（2.1M 段落, title/section/text）。chunk mode に応じ `rechunk_corpus()` で段落を再分割。
+- **context**: top-5 chunk を連結（max 1800字）。**recall 計測用に top-50 もプール取得**。
+- **reader 学習**: max_len 512 / 3 epoch / lr 1e-5 / bs2×accum8 / fp16 / 80-20 split SEED=42（val=40）。
+- **train/test 両方に context 注入**（train-test consistency）。
+- dataset_sources: m2 重み + コーパスの 2 つだけ（m1/m3 は載せない）。
+
+### 各 Notebook が出力する評価指標（ユーザー要望「主要指標を全部」）
+val=40（labeled hold-out）で in-notebook 算出 → kernel ログ + `analysis_<mode>.csv`:
+- **reader/E2E**: MAP@3（公式）/ Top1 Acc / Top3 Hit / MRR
+- **retrieval**: recall@{1,5,10,20,50}（proxy: 正解選択肢の内容語が chunk に 60%以上含まれるか。chunk mode 間の**相対比較**用）
+- **誤答 4 分類**: correct / reader-miss（根拠ありで誤答）/ rank-miss（pool 内だが top-k 外）/ retrieval-miss（pool にも無し）
+- ⚠️ 指標・解析は **labeled val のみ**。Kaggle test はラベル隠匿のため算出不可（test は submission.csv のみ）。
+
+---
+
+## 2. 実行状況（2026-05-31, push 時点）
+
+| # | kernel | push | 実行 | val/LB |
+|---|---|---|---|---|
+| c1 | 03-chunk-sentence | ✅ v1 | 🟢 RUNNING | 取得待ち |
+| c2 | 03-chunk-token256 | ✅ v1 | 🟢 RUNNING | 取得待ち |
+| c3 | 03-chunk-paragraph | ⏳ **空き待ち** | — | — |
+
+- **Kaggle 制限にヒット**: **同時 GPU セッションは最大 2 本**。c1/c2 が占有中のため c3 (paragraph) の push が `Maximum batch GPU session count of 2 reached` で弾かれた → **どちらかが COMPLETE 次第 c3 を自動 push**（バックグラウンド監視を稼働）。
+- その他の Kaggle 制限: GPU 週 ~30h（最希少資源, push 回数自体は無制限）/ 1 セッション最大 12h / submit はコンペ 5/日。
+- submit 方針: **3 本とも今日 submit**（ユーザー指示。自主 1/日ガードは今回 override、Kaggle 5/日枠内）→ chunk 別 LB を取得。
+
+---
+
+## 3. 期待と読み筋（結果が出たら report/03 に転記）
+- 仮説（B1）: 科学 MCQ は局所事実を問うことが多く、**短い chunk ほど retrieval recall が上がる**（days も 90word/256token を採用）。sentence < token256 < paragraph の順で recall が変化するか。
+- 見方: まず **recall@k が chunk mode でどう動いたか**（retrieval 単体の質）→ 次に **val MAP@3**（reader 込み）→ **誤答 4 分類**で「retrieval-miss が減ったか / reader-miss に移ったか」。
+- 注意: val=40 はノイズ大。chunk 間の val 差が ±0.025 以内なら有意でない扱い。recall は proxy なので絶対値でなく相対で読む。
+
+## 4. 関連
+- [[cycle03_1_plan]] — Cycle 03 方針（reader 単純化 + RAG 徹底評価）
+- [[cycle03_2_rag_ablation_list]] — 検討項目の重要度ランキング（本 run = B1）
+- [[cycle03_3_rag_settings_story]] — RAG 設定の通読解説
+- [[../../report/03_score_report.md]] — スコア正本（Step 0 + 本 chunk 結果）
+- `kaggle/03_chunk_{sentence,token256,paragraph}/` — push したコード
+</content>

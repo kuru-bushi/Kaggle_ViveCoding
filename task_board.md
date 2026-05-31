@@ -9,15 +9,15 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 進行中 — Step 0（純 RAG 効果の測定）の途中でセッション終了 (2026-05-31)**
+**Cycle 03 進行中 — B1 chunk size ablation を push（Kaggle 実行中, 2026-05-31）**
 
 ### ⏭️ 再開したらまずこれ（次の一手）
 
-- **Step 0 完了**: 純 RAG 効果 = s0-on 0.9042 − s0-off 0.7875 = **+0.1167**（max_len 512 統制）。長文化はほぼ無効、RAG が効果の主因と統制実験で確定。記録 → `report/03_score_report.md`。
-- **次**: `knowledge/03/cycle03_2_rag_ablation_list.md` の P0 → P1 順で ablation 開始。
-  - P0: retrieval recall@k 計測（s0-on の TF-IDF が正解段落を拾えているか）
-  - P1: top-k → context長 → embedder(TF-IDF→gte-small) → reranker(bge-reranker-v2-m3) → hybrid(RRF)
-- 各 ablation は push で val 取得（submit 枠は最良 1 本まで温存）。
+- **B1 chunk ablation 3 本 push 済**（reader=m2 単独・RAG 検討目的）。push 記録 → `knowledge/03/cycle03_4_chunk_ablation_run.md`、結果欄 → `report/03_score_report.md` の「B1」表。
+  - `03-chunk-sentence` 🟢RUNNING / `03-chunk-token256` 🟢RUNNING / `03-chunk-paragraph` ⏳GPU同時2上限で空き待ち（自動push監視 bg 稼働）
+  - 完了したら各ログから val MAP@3 / Top1/Top3/MRR / recall@k / 誤答4分類 を回収 → report/03 の B1 表へ → **3 本 submit**（自主1/日 override・Kaggle 5/日枠内）
+- **済**: Step 0 = 純 RAG 効果 +0.1167（s0-on 0.9042 − s0-off 0.7875, max_len 統制）。長文化はほぼ無効、RAG 主因を統制実験で確定。
+- **その後**: `cycle03_2` 順で P0 recall@k（chunk run で同時取得）→ P1 top-k / context長 / embedder(gte-small) / reranker / hybrid。
 
 ### これまでの確定結果
 
@@ -39,7 +39,7 @@
 - **学び**: RAG が精度向上の主因（plain m1 が 0.40→0.85）。複雑さ≠精度（cascade 最下位）。記事 weight 忠実コピーは弱モデル過大評価で逆効果。
 - 詳細: `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG 評価）/ `cycle02_10`（決定ログ・落とし穴）
 
-最終更新: 2026-05-31（**Cycle 03 Step 0 完了**: 純 RAG 効果 +0.1167 を統制実験で確定、`report/03_score_report.md` 作成。次は P0 recall@k → P1 ablation）
+最終更新: 2026-05-31（**Cycle 03 B1 chunk ablation 3 本 push**（sentence/token256 実行中, paragraph 空き待ち）。push 記録 `knowledge/03/cycle03_4_chunk_ablation_run.md`、結果待ち。Step 0 完了済=純RAG +0.1167）
 
 ---
 

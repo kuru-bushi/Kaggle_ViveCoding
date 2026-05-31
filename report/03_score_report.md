@@ -43,6 +43,19 @@
 - Δ_長文化 ≈ −0.008（s0-off − C01, ノイズ範囲、実質ゼロ）。
 - 仮説の検証: 「RAG が主因・長文化は脇役」が統制実験で確定。次は retrieval 内部の ablation（どの retrieval 設定が効くか）へ。
 
+## B1 — chunk size ablation（push 済・結果取得待ち）
+
+**目的**: RAG の検討。chunk size 以外を固定（reader=m2 単独 / TF-IDF / top-5 / max_len 512）し、chunk 粒度だけで val/LB がどう変わるかを測る。push 記録は [[../knowledge/03/cycle03_4_chunk_ablation_run.md]]。
+
+| chunk mode | kernel | val MAP@3 | Top1 | Top3 | MRR | recall@5 | recall@50 | retrieval-miss | Public LB | Private LB |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sentence（最小）| 03-chunk-sentence | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| token256（中）| 03-chunk-token256 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| paragraph（最大・現状相当）| 03-chunk-paragraph | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+
+> 実行状況: sentence/token256 = RUNNING、paragraph = GPU 同時 2 セッション上限で空き待ち（自動 push 監視中）。3 本とも今日 submit 予定（自主 1/日は override・Kaggle 5/日枠内）。
+> 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類で「retrieval-miss が減ったか」。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
+
 ## 次の ablation（`knowledge/03/cycle03_2_rag_ablation_list.md` 順）
 
 - [ ] P0: retrieval recall@k 計測（s0-on の TF-IDF が正解段落を top-k に拾えているか）
