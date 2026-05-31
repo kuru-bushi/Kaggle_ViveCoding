@@ -23,11 +23,14 @@
 - **ensemble (mean+max) が最良 single (m2) を Public +0.0017 / Private +0.0005 で上回りボード最良**。ほぼランダムの microsoft を含めても max 項が強モデルの確信を保持し引き下げ無し（単純 mean は劣後）。val (mean+max)=0.7958。
 - val/LB 相関は強い (順位完全一致)。学び・R1-R5 考察は `report/01_score_report.md` 参照。
 
-**次の打ち手** (Cycle 01 v2 以降):
-- Wikipedia retrieval (e5-base + FAISS) を context 注入 → 上限を引き上げる（固有名詞・数値設問の取りこぼしが現状の主なボトルネック）
-- ensemble に retrieval/TTA 軸を足して多様性を増やす（Cycle 03）
+**Cycle 02 (RAG 投入) 実行済・val 結果**（Kaggle T4 push のみ、**LB は未 submit**）:
+- f1 ensemble (m1/m2/m3 × TF-IDF context, mean+max): **val 0.9333**（closed-book 0.7958 比 **+0.1375**）
+- g1 m2 単独 × context: val 0.9042 / 案① cascade(11slot): val 0.8750（最複雑が最下位）
+- → **RAG が精度向上の主因**を実測で確認。詳細 `report/02_score_report.md`・`knowledge/02/cycle02_9_why_rag_ensemble_works.md`
 
-最終更新: 2026-05-30（Cycle 02 案③ 実装 spec `cycle02_8` 確定）
+**次の打ち手 (Cycle 03)**: reader を m2 単独に**単純化**し、RAG を系統的 ablation で徹底評価（`knowledge/03/cycle03_1_plan.md`）。まず純 RAG 効果(on/off)を確認 → 最良 retrieval 確定 → 初の LB 取得。
+
+最終更新: 2026-05-31（Cycle 02 val 結果記録 + Cycle 03 計画 `knowledge/03/` 作成）
 
 ---
 
@@ -36,8 +39,8 @@
 | Cycle | スコープ | 採用手法 (要点) | 期待 CV |
 |---|---|---|---|
 | **01** | **Retrieval + Models + Ensemble** (dataset は元 wiki dump 利用) | days 7th place 派生：90-word chunk + FAISS + e5-base/gte-base + DeBERTa v3 large + TTA + mean+max | 0.80-0.85 (フル) / 0.70+ (簡略) |
-| **02** | **Dataset 改良** | wiki dump を `jjinho/wikipedia-20230701` から **cirrussearch** に変更（数値欠落の解決）。詳細は `knowledge/02/dataset_improvements.md` | +0.02-0.05 期待 |
-| **03** | **モデル多様化** | DeBERTa v3 large の 3 種 (microsoft / OpenAssistant reward / deepset squad2) を全部走らせて ensemble へ追加 | +0.01-0.03 |
+| **02** | **RAG 投入 + 記事構成 ensemble** | TF-IDF retrieval を 3 DeBERTa(m1/m2/m3) に注入。**val 0.7958→0.9333 (+0.137) を確認（LB は未取得）**。詳細 `report/02_score_report.md` | 達成（val） |
+| **03** | **reader 単純化 + RAG 徹底評価** | reader を **m2 単独に固定**（cascade/ensemble の複雑さは Cycle02 で精度に寄与せず）。RAG の系統的 ablation で最良 retrieval を確定 + 初の LB 取得。詳細 `knowledge/03/cycle03_1_plan.md` | RAG 純効果の定量化 |
 | **04** | **データ拡張** | @radek1 6.5k / cdeotte MMLU / synthetic by Claude Opus 4.7 等で train データ増強 | +0.02-0.04 |
 | **05** | **2026 視点での近代化** | ModernBERT 8K 長 context、bge-reranker-v2-m3、Qwen 3 8B (unsloth LoRA) を比較 | 検討 |
 
@@ -109,10 +112,22 @@ Cycle 02 の案を 3 つに整理（ビルド順: 案③ → 案② → 案①�
 - [ ] commit (`02 rag rebuild + days-style ensemble ...`)
 - ⚠️ 旧計画 `dataset_improvements.md` / `wikipedia_retrieval_plan.md` の cirrussearch 前提は案③が上書き
 
-### 🔵 TODO (後で: Cycle 03+)
+### 🔵 TODO (次: Cycle 03 — reader 単純化 + RAG 徹底評価)
 
-- [ ] Cycle 03: DeBERTa v3 large 3 種 + gte-base 追加 + TTA を 4 slice にフル化
-- [ ] Cycle 04: 公開 augmentation データ統合
+**方針（2026-05-31 ユーザー指示）**: Cycle 02 で「複雑さ≠精度」（cascade 0.875 < ensemble 0.933、m2単独 0.904 が肉薄）が判明。
+Cycle 03 は **reader を m2 単独に固定**し、浮いた予算を **RAG の系統的 ablation** に投じて RAG の有用性を定量化する。計画: `knowledge/03/cycle03_1_plan.md` / ablation 網羅リスト: `knowledge/03/cycle03_2_rag_ablation_list.md`
+
+- [ ] **Step 0**: 純 RAG 効果（context on/off, max_len=512 統制）を val で確定 ← まず最初
+- [ ] **P0**: retrieval recall@k 計測（層別評価の土台）
+- [ ] **P1**: top-k / context長 / embedder(TF-IDF→gte-small) / reranker / chunk長 / hybrid(RRF) を 1 変更 1 実験で ablation
+- [ ] **P1**: 誤答 4 分類（retrieval-miss / rerank-miss / reader-miss / unanswerable）
+- [ ] 最良構成を 1 本 submit → **Cycle02 系で初の LB 取得** → val↔LB ギャップ確定
+- [ ] `report/03_score_report.md` を R1–R5 + ablation 表で記述
+- [ ] commit (`03 reader 単純化 + RAG ablation ...`)
+
+### 🔵 TODO (後で: Cycle 04+)
+
+- [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
 ---

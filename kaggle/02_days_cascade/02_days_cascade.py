@@ -318,8 +318,15 @@ def cascade_blend(slot_probs, slot_meta, n_rows):
     """Article-faithful 4-stage cascade.
 
     slot_probs[k]: (n_rows, 5) softmax for slot k. slot_meta[k]=(model,view,stage,weight).
-    For each row, accumulate slots stage by stage as weighted (mean+max). After each gated
-    stage, rows whose running max-prob exceeds the gate are FINALIZED (later slots skipped).
+
+    Two distinct quantities (this separation is the v3 bugfix):
+      - GATE: decided on the RAW per-stage softmax confidence (max prob of the stage's
+        own predictions, averaged over that stage's slots), matching the article which
+        finalizes "questions with max probability > threshold". NOT on the weighted blend.
+      - SCORE: the final ranking uses the accumulated weighted (mean + max), as before.
+
+    For each row, accumulate slots stage by stage. After each gated stage, rows whose
+    RAW stage confidence exceeds the gate are FINALIZED (later-stage slots skipped).
     Returns (final_scores (n_rows,5), finalized_stage per row).
     """
     order = ["1st", "2nd", "3rd", "4th"]
@@ -333,6 +340,8 @@ def cascade_blend(slot_probs, slot_meta, n_rows):
     final_stage = np.full(n_rows, "4th", dtype=object)
 
     for s in order:
+        # raw (unweighted) softmax averaged over this stage's slots -> gate confidence
+        stage_raw = np.mean([slot_probs[k] for k in by_stage[s]], axis=0)  # (n_rows,5)
         for k in by_stage[s]:
             w = slot_meta[k][3]
             p = slot_probs[k] * w
@@ -340,17 +349,15 @@ def cascade_blend(slot_probs, slot_meta, n_rows):
             wsum[upd] += p[upd]
             wmax[upd] = np.maximum(wmax[upd], p[upd])
             wtot[upd] += w
-        # running blend = mean + max  (mean uses accumulated weight)
         mean = np.divide(wsum, np.maximum(wtot, 1e-9))
         blend = mean + wmax
         newly = (~finalized)
         final_score[newly] = blend[newly]
         final_stage[newly] = s
         if s in GATES:
-            conf = blend.max(axis=1)
+            conf = stage_raw.max(axis=1)          # RAW softmax max, article-faithful gate
             to_final = newly & (conf > GATES[s])
             finalized[to_final] = True
-    # rows never gated keep their 4th-stage blend (already written)
     return final_score, final_stage
 
 
@@ -393,25 +400,43 @@ def main():
     tr_ctx_A = [view_context(tr_ranks[i], "A") for i in tr_idx]
     tr_df = train.iloc[tr_idx]
 
-    # train each role ONCE; cache trainer+tokenizer
-    trained = {}
+    # Which views each role must predict (union over its slots) — avoids redundant forward passes.
+    role_views: dict[str, set] = {"m1": set(), "m2": set(), "m3": set()}
+    for (role, view, stage, w) in SLOTS:
+        role_views[role].add(view)
+
+    va_df = train.iloc[va_idx]
+    # Per (role,view) cached probs; filled one model at a time so only ONE DeBERTa is on GPU.
+    val_pred: dict[tuple, np.ndarray] = {}
+    test_pred: dict[tuple, np.ndarray] = {}
     for role in ("m1", "m2", "m3"):
         trainer, tok = train_model(roles[role], tr_df, tr_ctx_A, role)
-        trained[role] = (trainer, tok)
+        for view in sorted(role_views[role]):
+            va_ctx = [view_context(tr_ranks[i], view) for i in va_idx]
+            te_ctx = [view_context(te_ranks[i], view) for i in range(len(test))]
+            val_pred[(role, view)] = predict_probs(trainer, tok, va_df, va_ctx)
+            test_pred[(role, view)] = predict_probs(trainer, tok, test, te_ctx)
+            print(f"  [{role}/{view}] predicted val+test", flush=True)
+        # free this model before training the next (fixes OOM: never hold 3 DeBERTa at once)
+        del trainer, tok
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
-    # build per-slot predictions for val and test
-    def slot_probs_for(df, ranklists, row_indices=None):
-        idxs = row_indices if row_indices is not None else range(len(df))
-        out = []
-        for (role, view, stage, w) in SLOTS:
-            trainer, tok = trained[role]
-            ctx = [view_context(ranklists[i], view) for i in idxs]
-            sub_df = df.iloc[list(idxs)] if row_indices is not None else df
-            out.append(predict_probs(trainer, tok, sub_df, ctx))
-        return out
+    # assemble per-slot probability lists from the cache
+    val_slots = [val_pred[(role, view)] for (role, view, stage, w) in SLOTS]
+    test_slots = [test_pred[(role, view)] for (role, view, stage, w) in SLOTS]
+
+    # --- per-(role,view) val MAP@3 (full diagnostic) ---
+    print("\n=== per-(role,view) val MAP@3 ===", flush=True)
+    for (role, view) in sorted(val_pred.keys()):
+        print(f"  {role}/{view}: {map_at_3(va_labels, val_pred[(role, view)]):.4f}", flush=True)
+    print("=== per-slot val MAP@3 (with weight) ===", flush=True)
+    for k, (role, view, stage, w) in enumerate(SLOTS):
+        print(f"  slot{k+1:>2} {role}/{view} {stage} w={w}: "
+              f"{map_at_3(va_labels, val_slots[k]):.4f}", flush=True)
 
     # --- validation (measure cascade vs flat) ---
-    val_slots = slot_probs_for(train, tr_ranks, row_indices=va_idx)
     val_score, val_stage = cascade_blend(val_slots, SLOTS, len(va_idx))
     print("\n=== validation MAP@3 ===", flush=True)
     print(f"  cascade (4-stage, gates {GATES})  : {map_at_3(va_labels, val_score):.4f}", flush=True)
@@ -420,8 +445,7 @@ def main():
     uniq, cnt = np.unique(val_stage, return_counts=True)
     print(f"  finalized-stage distribution: {dict(zip(uniq.tolist(), cnt.tolist()))}", flush=True)
 
-    # --- test ---
-    test_slots = slot_probs_for(test, te_ranks)
+    # --- test (test_slots already assembled above from per-model cache) ---
     test_score, test_stage = cascade_blend(test_slots, SLOTS, len(test))
     top3 = np.argsort(-test_score, axis=1)[:, :3]
     preds = [" ".join(OPTIONS[i] for i in row) for row in top3]
