@@ -42,17 +42,21 @@ val=40（labeled hold-out）で in-notebook 算出 → kernel ログ + `analysis
 
 ---
 
-## 2. 実行状況（2026-05-31, push 時点）
+## 2. 実行状況（2026-05-31 更新）
 
-| # | kernel | push | 実行 | val/LB |
-|---|---|---|---|---|
-| c1 | 03-chunk-sentence | ✅ v1 | 🟢 RUNNING | 取得待ち |
-| c2 | 03-chunk-token256 | ✅ v1 | 🟢 RUNNING | 取得待ち |
-| c3 | 03-chunk-paragraph | ⏳ **空き待ち** | — | — |
+| # | kernel | #chunks | val MAP@3 | recall@5 | retr-miss | submit | LB |
+|---|---|---|---|---|---|---|---|
+| c1 | 03-chunk-sentence | 9.60M | 0.9208 | 0.500 | 3 | ✅ 53214323 | PENDING |
+| c2 | 03-chunk-token256 | 2.35M | **0.9375** | **0.825** | 0 | ✅ 53214329 | PENDING |
+| c3 | 03-chunk-paragraph | 2.10M | 取得待ち | — | — | ⏳ 復旧中 | — |
 
-- **Kaggle 制限にヒット**: **同時 GPU セッションは最大 2 本**。c1/c2 が占有中のため c3 (paragraph) の push が `Maximum batch GPU session count of 2 reached` で弾かれた → **どちらかが COMPLETE 次第 c3 を自動 push**（バックグラウンド監視を稼働）。
+- **Kaggle 制限にヒット（2 件）**:
+  1. **同時 GPU セッション最大 2 本** → 初回 c3 push が `Maximum batch GPU session count of 2 reached` で弾かれた。
+  2. その後スロットが空いても c3 push が **`Notebook not found` / 404 / `Connection aborted`** を繰り返した（**Kaggle API の一時的不安定**と判断。c1/c2 と同一構成・同一メタデータなのに c3 だけ失敗、かつ `kernels list` も Connection aborted を返したため）。
+  - → **リトライ push（最大30回×30s）→ COMPLETE 待ち → submit** の復旧監視を稼働中。HTTP 一時エラーは無視し COMPLETE / 明示 ERROR のみ終端判定（前回 submit 監視が 404 の "Client Error" を ERROR と誤判定した教訓を反映）。
 - その他の Kaggle 制限: GPU 週 ~30h（最希少資源, push 回数自体は無制限）/ 1 セッション最大 12h / submit はコンペ 5/日。
-- submit 方針: **3 本とも今日 submit**（ユーザー指示。自主 1/日ガードは今回 override、Kaggle 5/日枠内）→ chunk 別 LB を取得。
+- submit 方針: **3 本とも今日 submit**（ユーザー指示。自主 1/日ガードは override、Kaggle 5/日枠内）。c1/c2 は submit 済、c3 は復旧後に submit。
+- **暫定所見**: token256（中粒度）が sentence（過分割）を recall・val とも上回る。詳細は `report/03_score_report.md` の B1 表。
 
 ---
 

@@ -47,14 +47,19 @@
 
 **目的**: RAG の検討。chunk size 以外を固定（reader=m2 単独 / TF-IDF / top-5 / max_len 512）し、chunk 粒度だけで val/LB がどう変わるかを測る。push 記録は [[../knowledge/03/cycle03_4_chunk_ablation_run.md]]。
 
-| chunk mode | kernel | val MAP@3 | Top1 | Top3 | MRR | recall@5 | recall@50 | retrieval-miss | Public LB | Private LB |
-|---|---|---|---|---|---|---|---|---|---|---|
-| sentence（最小）| 03-chunk-sentence | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| token256（中）| 03-chunk-token256 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| paragraph（最大・現状相当）| 03-chunk-paragraph | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| chunk mode | kernel | #chunks | val MAP@3 | Top1 | Top3 | MRR | recall@5 | recall@50 | retr-miss | Public LB | Private LB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sentence（最小）| 03-chunk-sentence | 9.60M | 0.9208 | 0.900 | 0.950 | 0.932 | **0.500** | 0.600 | **3** | PENDING (53214323) | — |
+| **token256（中）** | 03-chunk-token256 | 2.35M | **0.9375** | 0.875 | 1.000 | 0.938 | **0.825** | 0.900 | **0** | PENDING (53214329) | — |
+| paragraph（最大・現状相当）| 03-chunk-paragraph | 2.10M | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 
-> 実行状況: sentence/token256 = RUNNING、paragraph = GPU 同時 2 セッション上限で空き待ち（自動 push 監視中）。3 本とも今日 submit 予定（自主 1/日は override・Kaggle 5/日枠内）。
-> 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類で「retrieval-miss が減ったか」。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
+> 実行状況（2026-05-31）: sentence/token256 = **COMPLETE・submit済**（LB採点 PENDING）。paragraph = push が Kaggle API 一時不調（404/Connection aborted）で失敗 → **リトライpush→完了→submit の復旧監視を稼働中**。
+> 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
+
+### 暫定所見（paragraph 待ちだが既に傾向あり）
+- **token256（中粒度）が sentence（最小）を recall・val とも明確に上回る**: recall@5 0.825 vs 0.500、val 0.9375 vs 0.9208、retrieval-miss 0 vs 3。
+- **sentence は過分割で retrieval が劣化**: 段落を 9.6M 文に割った結果、1 chunk が短すぎて TF-IDF マッチが弱まり recall が落ちた（「最小 sufficient より小さすぎる」`knowledge/search/04` 原則3）。
+- ただし sentence でも val 0.9208 と高い（reader の素の力 + recall proxy が短文で過小評価の可能性）。確定は LB と paragraph 待ち。
 
 ## 次の ablation（`knowledge/03/cycle03_2_rag_ablation_list.md` 順）
 
