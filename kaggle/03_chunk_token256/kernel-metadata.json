@@ -1,0 +1,19 @@
+{
+  "id": "kunihiro1997/llm-science-exam-03-chunk-token256",
+  "title": "LLM Science Exam 03 chunk token256",
+  "code_file": "03_chunk_ablation.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "nags98/openassistantreward-model-deberta-v3-large-v2",
+    "mbanaei/all-paraphs-parsed-expanded"
+  ],
+  "competition_sources": [
+    "kaggle-llm-science-exam"
+  ],
+  "kernel_sources": []
+}
