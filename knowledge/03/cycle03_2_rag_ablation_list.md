@@ -1,10 +1,79 @@
 # Cycle 03: RAG 検討項目の網羅リスト（ablation チェックリスト）
 
-> reader を **m2 単独に固定**した上で、RAG（retrieval）の各要素を 1 つずつ動かして val MAP@3 への効果を測る。全体方針は [[cycle03_1_plan]]。
-> **読み方**: 各行 = 1 つの ablation。「変数」だけを動かし「固定」は据え置く（1 変更 1 実験、`knowledge/search/04` §7 原則5）。優先度 P0=最初, P1=次, P2=余力。
+> reader を **m2（= Cycle 01 で使った `OpenAssistant/reward-model-deberta-v3-large-v2`）単独に固定**した上で、RAG（retrieval）の各要素を 1 つずつ動かして val MAP@3 への効果を測る。全体方針は [[cycle03_1_plan]]、通読用の解説は [[cycle03_3_rag_settings_story]]。
+> **読み方**: まず §0 の**重要度ランキング**で「どれが効くか・どの順でやるか」をつかむ → §A〜§F の詳細表で各 ablation の実験設計（変数/固定/指標）を見る。各行 = 1 ablation、「変数」だけ動かし「固定」は据え置く（1 変更 1 実験、`knowledge/search/04` §7 原則5）。
 > **判定**: val=40 では Δ ≤ 0.025（1 問分）は有意でないと扱う。重要項目は val=200（5-fold）で再確認。
 
-最終更新: 2026-05-31
+最終更新: 2026-05-31（§0 重要度ランキング追加・A1/B1 詳細化）
+
+---
+
+## 0. 重要度ランキング（これが一番大事 — 上から効く）
+
+### 重要度の付け方（透明性のため明示）
+**重要度 ★ = 期待効果サイズ × 基盤性（他の判断を左右するか）× 証拠の強さ**。
+- 「期待 ΔMAP@3」は他コンペ/上位解法/本プロジェクト実測からの**目安**（val=40 のノイズ ±0.025 と比較して読む）。
+- 「基盤性」が高い項目（診断系）は、スコアを直接動かさなくても**他の全 ablation の前提**になるため ★ を高くしている。
+
+### ティア別ランキング
+
+#### ★★★★★ 最重要（これ無しに他を語れない・必ず最初）
+| 順 | ID | 項目 | 期待 ΔMAP@3（根拠） | なぜ最重要か | コスト | 依存 |
+|---|---|---|---|---|---|---|
+| 1 | **A1** | **RAG 有無（純効果）** | **+0.08〜+0.13**（Cycle02 は +0.137 だが max_len 混入。純効果はやや小さい見込み）| **本サイクルの核心問い「RAG は有用か」そのもの**。全 ablation の基準線(0点)。ユーザー指名①| 低(2 run) | なし |
+| 2 | **A2** | **retrieval recall@k 計測** | 直接の Δ は無し（診断）| **retrieval の天井を測る**。recall が低ければ reader も reranker も無駄＝**下流の全判断がこの数字に従う**| 低 | なし |
+
+#### ★★★★ 重要（効果サイズ大 or 羅針盤）
+| 順 | ID | 項目 | 期待 ΔMAP@3（根拠） | なぜ重要か | コスト | 依存 |
+|---|---|---|---|---|---|---|
+| 3 | **B1** | **chunk 長（ジャンクサイズ）** | **±0.02〜0.05**（days は (60,2)〜(150,6) を sweep し LB best で選定）| **ユーザー指名②**。chunk は retrieval recall を直接左右する最上流の設計。§B-詳細 参照 | 中(再chunk+再index) | A2 の計測系 |
+| 4 | C1 | embedder（TF-IDF→dense）| ±0.03（Lizhecheng02: gte-small 0.851 vs bge-small 0.822）| 効果サイズの実証あり。言い換え設問を dense が救う。盲信はしない | 中 | Dataset 化 |
+| 5 | D1 | reranker（bge-reranker-v2-m3）| +0.01〜0.03（上位 2/4/6 位が採用）| **記事 7 位の最大の空白**＝上位との差別化要素 | 中 | A2(top-50 recall が高い前提)・Dataset 化 |
+| 6 | A3 | 誤答 4 分類（ASD/誤答解析）| 診断（Δ無し）| **次に効く層を決める羅針盤**（retrieval-miss なら C/F、reader-miss なら E）| 中(手分析) | P1 が一巡した後 |
+
+#### ★★★ 中（安い・最適点探し）
+| 順 | ID | 項目 | 期待 ΔMAP@3 | なぜ | コスト |
+|---|---|---|---|---|---|
+| 7 | E2 | context 長 / max_length | +0.01〜0.03（4th place 512→1280 steady gain）| 安く steady に効く。diminishing return で止める | 低 |
+| 8 | E1 | top-k（注入 chunk 数）| ±0.01〜0.02 | 少=根拠不足/多=ノイズの最適点 | 低 |
+| 9 | C3 | hybrid（sparse+dense RRF）| +0.01〜0.02 | sparse と dense の失敗モード補完 | 中 |
+| 10 | A4 | train/test context 整合 | 崩すと効果消失（大）| 既に整合済なので「崩したら幾ら落ちるか」の検証 | 低 |
+| 11 | F1 | コーパス入替（→Wikipedia-20230801）| ±0.02〜0.05 | 数値欠落の少なさ次第。ただし高コスト | 高 |
+
+#### ★★ 以下 低（余力 / 既実装 / 効果小）
+| ID | 項目 | メモ |
+|---|---|---|
+| B2 | chunk overlap | days は 3 sentence。±0.01 程度 |
+| B3 | title/section 前置 | **既に `02_rag_ensemble.py` で実装済**（search_text 連結）。確認のみ |
+| C2 | sparse 種別（BM25）| TF-IDF で十分な可能性。±小 |
+| C4 | query 構成（q / q+5択 / per-option）| per-option は 5× コストで上限↑ |
+| D2 | reranker 投入 top-k | D1 が効いてから微調整 |
+| E3 | context 順序 / dedup | 重複段落除去。枠の節約 |
+| E4 | context フォーマット | DeBERTa の提示形式感度。効果小 |
+| F2 | 複数コーパス併用 | 1st place 流。再現性 trade-off、高コスト |
+
+> **要するに**: まず **A1（RAGは効くか）と A2（retrievalの天井）** で土台を作り、次に**ユーザー指名の B1（chunk size）** と効果サイズ大の C1/D1 に投資、E系の安い最適化を挟み、A3 誤答分類で残りの優先を決める。F（corpus）は高コストなので最後。
+
+---
+
+### 🔍 A1 詳細 — RAG 有無（純効果）※ユーザー指名①
+- **これが Cycle 03 の出発点**。Cycle 02 の +0.1375 は max_len 256→512 と retrieval 投入を**同時にやった合算**なので、純 retrieval 効果ではない（[[cycle03_1_plan]] §2）。
+- **設計（1 変数のみ）**: reader=m2、**max_len=512 固定**、corpus/top-5 固定で、context の有無だけ変える 2 run。
+  - s0-off = closed-book（context 無し、max_len 512）← Cycle01 の closed-book を max_len 統制で測り直し
+  - s0-on = TF-IDF top-5 context（既存 `kaggle/02_rag_m2_only/` が val 0.9042）
+  - **純 RAG 効果 = s0-on − s0-off**。
+- **読み方の例**: s0-off が 0.80、s0-on が 0.90 なら純効果 +0.10。もし s0-off が既に 0.88 まで上がっていたら「Cycle02 の +0.137 の半分は max_len 長文化の効果だった」と判明する。
+- 現状: s0-off kernel を push 済・実行待ち（`task_board.md` 中断点）。
+
+### 🔍 B1 詳細 — chunk 長（ジャンクサイズ）※ユーザー指名②
+- **chunk = 検索のヒット単位**。大きいと 1 chunk に複数事実が混ざり検索が薄まる／小さいと文脈不足。科学 MCQ は「ある 1 文の局所事実」を問うことが多く、**短め chunk が有利**という仮説（days も 90word/256token を採用）。
+- **注意（我々のパイプライン固有）**: 現状コーパス `all-paraphs-parsed-expanded` は**既に段落単位**で、f1 はそれを再分割せず top-5 段落を 1800 字に切って使っている。chunk size を振るには **コーパスを再分割（re-chunk）して index を作り直す**必要がある。
+- **sweep する格子（変数）**: `chunk長 × overlap` を days の探索に倣って
+  - sentence 単位 / 90 word(3sent overlap) / 256 token / 段落そのまま(=現状) の 4 水準をまず比較。
+  - 効けば (60,2)〜(150,6) の細格子へ（days の探索範囲）。
+- **固定**: embedder(まず TF-IDF)、top-k、reader=m2、max_len。
+- **指標**: まず **recall@k（A2 の計測系）で「正解根拠がどの chunk 長で最も top-k に入るか」**を見て、その後 val MAP@3 で reader 込みの効果を確認（2 段で見ると「retrieval が良くなったのか reader が活かせたのか」を切り分けられる）。
+- **判定例**: 段落(現状) recall@5=0.70 → 256token で 0.80 に上がれば chunk 短縮が retrieval を改善した証拠。val もついてくるか確認。
 
 ---
 

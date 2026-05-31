@@ -11,16 +11,13 @@
 
 **Cycle 03 進行中 — Step 0（純 RAG 効果の測定）の途中でセッション終了 (2026-05-31)**
 
-### ⏭️ 再開したらまずこれ（中断点）
+### ⏭️ 再開したらまずこれ（次の一手）
 
-- **s0-off kernel が Kaggle で実行中のまま終了した**。kernel id: `kunihiro1997/llm-science-exam-03-s0-closedbook`
-  ```bash
-  ~/.local/bin/uv run kaggle kernels status kunihiro1997/llm-science-exam-03-s0-closedbook
-  ~/.local/bin/uv run kaggle kernels output kunihiro1997/llm-science-exam-03-s0-closedbook -p data/tmp/k03_s0off
-  ```
-- COMPLETE していたら出力ログから **s0-off の val MAP@3** を拾う。
-- **純 RAG 効果 = s0-on (0.9042) − s0-off**。これを `report/03_score_report.md`（未作成）に記録 → Step 0 完了。
-- その後 `knowledge/03/cycle03_2_rag_ablation_list.md` の P0→P1 順に ablation を進める。
+- **Step 0 完了**: 純 RAG 効果 = s0-on 0.9042 − s0-off 0.7875 = **+0.1167**（max_len 512 統制）。長文化はほぼ無効、RAG が効果の主因と統制実験で確定。記録 → `report/03_score_report.md`。
+- **次**: `knowledge/03/cycle03_2_rag_ablation_list.md` の P0 → P1 順で ablation 開始。
+  - P0: retrieval recall@k 計測（s0-on の TF-IDF が正解段落を拾えているか）
+  - P1: top-k → context長 → embedder(TF-IDF→gte-small) → reranker(bge-reranker-v2-m3) → hybrid(RRF)
+- 各 ablation は push で val 取得（submit 枠は最良 1 本まで温存）。
 
 ### これまでの確定結果
 
@@ -42,7 +39,7 @@
 - **学び**: RAG が精度向上の主因（plain m1 が 0.40→0.85）。複雑さ≠精度（cascade 最下位）。記事 weight 忠実コピーは弱モデル過大評価で逆効果。
 - 詳細: `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG 評価）/ `cycle02_10`（決定ログ・落とし穴）
 
-最終更新: 2026-05-31（Cycle 03 Step 0 着手・s0-off 実行中で中断。RAG 設定の読み物 `cycle03_3` 追加・commit 55b3446）
+最終更新: 2026-05-31（**Cycle 03 Step 0 完了**: 純 RAG 効果 +0.1167 を統制実験で確定、`report/03_score_report.md` 作成。次は P0 recall@k → P1 ablation）
 
 ---
 
@@ -122,10 +119,7 @@
 **方針**: Cycle 02 で「複雑さ≠精度」判明（cascade 0.875 < ens 0.933、m2 単独 0.904 が肉薄）。reader を **m2 単独に固定**し RAG を系統 ablation。計画 `knowledge/03/cycle03_1_plan.md` / ablation 表 `cycle03_2` / 読み物 `cycle03_3`。
 
 - [x] 読み物 `knowledge/03/cycle03_3_rag_settings_story.md`（RAG 設定をストーリー解説）
-- [🟢] **Step 0**: 純 RAG 効果（context on/off, max_len=512 統制）
-  - s0-on = g1（val 0.9042）取得済
-  - s0-off = `kaggle/03_s0_closedbook/` push 済・**Kaggle 実行中のまま中断** → 再開時に status/output 取得（冒頭「再開したらまずこれ」参照）
-  - 純 RAG Δ = s0-on − s0-off を `report/03_score_report.md`（未作成）に記録
+- [x] **Step 0 完了**: 純 RAG 効果 = s0-on 0.9042 − s0-off 0.7875 = **+0.1167**（max_len 512 統制）。長文化は実質ゼロ、RAG が主因と確定。`report/03_score_report.md` に記録
 - [ ] P0: retrieval recall@k 計測
 - [ ] P1: top-k / context長 / embedder(TF-IDF→gte-small) / reranker(bge-reranker-v2-m3) / hybrid(RRF) を 1 変更 1 実験で ablation（`cycle03_2` 順）
 - [ ] P1: 誤答 4 分類（retrieval-miss / rerank-miss / reader-miss / unanswerable）
