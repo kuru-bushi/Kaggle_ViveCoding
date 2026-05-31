@@ -9,15 +9,15 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 進行中 — B1 chunk size ablation を push（Kaggle 実行中, 2026-05-31）**
+**Cycle 03 進行中 — B1 chunk ablation 完了（3 本 submit 済・LB 採点待ち, 2026-05-31）**
 
 ### ⏭️ 再開したらまずこれ（次の一手）
 
-- **B1 chunk ablation 3 本 push 済**（reader=m2 単独・RAG 検討目的）。push 記録 → `knowledge/03/cycle03_4_chunk_ablation_run.md`、結果欄 → `report/03_score_report.md` の「B1」表。
-  - `03-chunk-sentence` 🟢RUNNING / `03-chunk-token256` 🟢RUNNING / `03-chunk-paragraph` ⏳GPU同時2上限で空き待ち（自動push監視 bg 稼働）
-  - 完了したら各ログから val MAP@3 / Top1/Top3/MRR / recall@k / 誤答4分類 を回収 → report/03 の B1 表へ → **3 本 submit**（自主1/日 override・Kaggle 5/日枠内）
-- **済**: Step 0 = 純 RAG 効果 +0.1167（s0-on 0.9042 − s0-off 0.7875, max_len 統制）。長文化はほぼ無効、RAG 主因を統制実験で確定。
-- **その後**: `cycle03_2` 順で P0 recall@k（chunk run で同時取得）→ P1 top-k / context長 / embedder(gte-small) / reranker / hybrid。
+- **B1 chunk ablation 完了**: val MAP@3 = **token256(中) 0.9375 > sentence(小) 0.9208 > paragraph(大) 0.9042**（U 字＝中粒度が最良）。3 本 submit 済（53214323/53214329/53215723, **LB 採点 PENDING**）。記録 `cycle03_4` / `report/03` B1。
+  - 機序: 小=retrieval-miss(recall@5 0.500)、大=reader-miss(5)。**chunk size = retrieval不足↔reader希釈 のトレードオフノブ**と実証。
+  - **LB が出たら**: 3 本の Public/Private を B1 表に転記し、val↔LB 順位整合を確認（Cycle02系で初の LB）。
+- **次の ablation**（`cycle03_2` 順, reader=m2 固定）: P1 top-k(E1) / context長(E2) / embedder TF-IDF→gte-small(C1) / reranker(D1) / hybrid(C3)。chunk は **token256 を既定**に採用。
+- **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。
 
 ### これまでの確定結果
 
@@ -39,7 +39,7 @@
 - **学び**: RAG が精度向上の主因（plain m1 が 0.40→0.85）。複雑さ≠精度（cascade 最下位）。記事 weight 忠実コピーは弱モデル過大評価で逆効果。
 - 詳細: `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG 評価）/ `cycle02_10`（決定ログ・落とし穴）
 
-最終更新: 2026-05-31（**Cycle 03 B1 chunk ablation 3 本 push**（sentence/token256 実行中, paragraph 空き待ち）。push 記録 `knowledge/03/cycle03_4_chunk_ablation_run.md`、結果待ち。Step 0 完了済=純RAG +0.1167）
+最終更新: 2026-05-31（**Cycle 03 B1 chunk ablation 完了**: val token256 0.9375 > sentence 0.9208 > paragraph 0.9042、3本submit済(LB待ち)。中粒度が最良＝小は引けない/大は読めない。次は token256 既定で top-k/context長/embedder/reranker ablation）
 
 ---
 

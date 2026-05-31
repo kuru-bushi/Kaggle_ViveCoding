@@ -46,9 +46,11 @@ val=40（labeled hold-out）で in-notebook 算出 → kernel ログ + `analysis
 
 | # | kernel | #chunks | val MAP@3 | recall@5 | retr-miss | submit | LB |
 |---|---|---|---|---|---|---|---|
-| c1 | 03-chunk-sentence | 9.60M | 0.9208 | 0.500 | 3 | ✅ 53214323 | PENDING |
-| c2 | 03-chunk-token256 | 2.35M | **0.9375** | **0.825** | 0 | ✅ 53214329 | PENDING |
-| c3 | 03-chunk-paragraph2 | 2.10M | 取得待ち | — | — | ⏳ 完了待ち | — |
+| c1 | 03-chunk-sentence | 9.60M | 0.9208 | 0.500 | 3（retrieval-miss）| ✅ 53214323 | PENDING |
+| c2 | **03-chunk-token256** | 2.35M | **0.9375** | **0.825** | 0 | ✅ 53214329 | PENDING |
+| c3 | 03-chunk-paragraph2 | 2.10M | 0.9042 | 0.825 | 0（但 reader-miss 5）| ✅ 53215723 | PENDING |
+
+**確定所見**: val MAP@3 は **中粒度 token256(0.9375) > sentence(0.9208) > paragraph(0.9042)** の U 字。小さすぎ=retrieval が引けない(sentence recall@5 0.500, retrieval-miss 3)、大きすぎ=reader が長文に希釈される(paragraph reader-miss 5)。**token256 が両者のバランスで最良**。3 本とも submit 済（LB 採点待ち）。詳細・誤答分類は `report/03_score_report.md` B1。
 
 - **Kaggle 制限にヒット（2 件）**:
   1. **同時 GPU セッション最大 2 本** → 初回 c3 push が `Maximum batch GPU session count of 2 reached` で弾かれた。

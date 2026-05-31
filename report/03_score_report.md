@@ -51,15 +51,24 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | sentence（最小）| 03-chunk-sentence | 9.60M | 0.9208 | 0.900 | 0.950 | 0.932 | **0.500** | 0.600 | **3** | PENDING (53214323) | — |
 | **token256（中）** | 03-chunk-token256 | 2.35M | **0.9375** | 0.875 | 1.000 | 0.938 | **0.825** | 0.900 | **0** | PENDING (53214329) | — |
-| paragraph（最大・現状相当）| 03-chunk-paragraph2 | 2.10M | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| paragraph（最大・現状相当）| 03-chunk-paragraph2 | 2.10M | 0.9042 | 0.875 | 0.950 | 0.917 | 0.825 | **0.925** | 0 | PENDING (53215723) | — |
 
-> 実行状況（2026-05-31）: sentence/token256 = **COMPLETE・submit済**（LB採点 PENDING）。paragraph = 旧 id への push が `Notebook not found` を 30 回連続（初回 GPU 上限エラーで slug が中途半端に予約され CREATE 不能化）→ **新 id `03-chunk-paragraph2` で再 push 成功**、完了待ち→submit を監視中。
+> 実行状況（2026-05-31）: **3 本とも COMPLETE・submit 済**（sentence 53214323 / token256 53214329 / paragraph 53215723、LB 採点 PENDING）。paragraph は旧 id が `Notebook not found` 焼き付き → 新 id `03-chunk-paragraph2` で再 push して取得。
 > 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
 
-### 暫定所見（paragraph 待ちだが既に傾向あり）
-- **token256（中粒度）が sentence（最小）を recall・val とも明確に上回る**: recall@5 0.825 vs 0.500、val 0.9375 vs 0.9208、retrieval-miss 0 vs 3。
-- **sentence は過分割で retrieval が劣化**: 段落を 9.6M 文に割った結果、1 chunk が短すぎて TF-IDF マッチが弱まり recall が落ちた（「最小 sufficient より小さすぎる」`knowledge/search/04` 原則3）。
-- ただし sentence でも val 0.9208 と高い（reader の素の力 + recall proxy が短文で過小評価の可能性）。確定は LB と paragraph 待ち。
+### 確定所見（chunk size の効果・3 本そろい）— **中粒度(token256)が最良**
+- **U 字（中粒度が頂点）**: val MAP@3 = sentence **0.9208** / token256 **0.9375** / paragraph **0.9042**。**token256 が最良**、paragraph（=Cycle02 と同設定）が最下位。token256 は paragraph 比 **+0.033**。
+- **小さすぎ（sentence）は retrieval が壊れる**: 段落→9.6M 文に過分割 → recall@5 が 0.825→**0.500** に急落、retrieval-miss 3。chunk が短く TF-IDF が拾えない（`knowledge/search/04` 原則3「minimum sufficient」を下回る）。
+- **大きすぎ（paragraph）は reader が薄まる**: recall は token256 と同等(@5 0.825)〜やや上(@50 0.925)なのに **reader-miss が最多(5)**＝「根拠は引けているのに長文 context に紛れて読み違える」。val は最低。
+- **中粒度(token256)が両者の良いとこ取り**: recall 高(0.825@5, retrieval-miss 0) かつ reader-miss も paragraph より少ない(4) → val 最良。
+- **誤答 4 分類で機序が見える**: sentence の失敗は *retrieval-miss*（引けない）、paragraph の失敗は *reader-miss*（引けるが読めない）と**質が違う**。chunk size は「retrieval 不足」と「reader 希釈」のトレードオフを動かすノブだと実証。
+- 注: val=40 ノイズ ±0.025 のため token256 vs sentence の差(0.017)は要 LB 確認。recall は proxy（相対比較用）。**LB 採点が出たら val↔LB を突き合わせる**。
+
+| chunk | val MAP@3 | recall@5 | retrieval-miss | reader-miss | 主因 |
+|---|---|---|---|---|---|
+| sentence（小）| 0.9208 | 0.500 | **3** | 0 | 引けない（過分割）|
+| **token256（中）** | **0.9375** | 0.825 | 0 | 4 | 最良バランス |
+| paragraph（大）| 0.9042 | 0.825 | 0 | **5** | 読めない（希釈）|
 
 ## 次の ablation（`knowledge/03/cycle03_2_rag_ablation_list.md` 順）
 
