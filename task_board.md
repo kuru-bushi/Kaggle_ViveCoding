@@ -9,28 +9,40 @@
 
 ## 🎯 現在のフォーカス
 
-**Block C — Cycle 01 v1: 3 モデル単独 + ensemble submit 完了 (2026-05-29)**
+**Cycle 03 進行中 — Step 0（純 RAG 効果の測定）の途中でセッション終了 (2026-05-31)**
 
-| # | Model / 構成 | Public LB | Private LB | submission ref |
-|---|---|---|---|---|
-| m1 | microsoft/deberta-v3-large (plain) | 0.388056 | 0.378399 | 53093495 |
-| m2 | OpenAssistant reward-model-deberta-v3-large-v2 | 0.682480 | 0.714337 | 53113415 |
-| m3 | deepset/deberta-v3-large-squad2 | 0.592176 | 0.605449 | 53113423 |
-| **ens** | **m1+m2+m3 mean+max blending (days 7th)** | **0.684144** | **0.714858** | **53157358** |
+### ⏭️ 再開したらまずこれ（中断点）
 
-- m1 は 2026-05-27、m2/m3 は 05-28、ensemble は 05-29 提出。`kaggle competitions submit -k <kernel> -v 1` 形式。
-- OpenAssistant reward が圧勝 (LB +0.29 vs plain)、reward pretraining が MCQ にも有効。
-- **ensemble (mean+max) が最良 single (m2) を Public +0.0017 / Private +0.0005 で上回りボード最良**。ほぼランダムの microsoft を含めても max 項が強モデルの確信を保持し引き下げ無し（単純 mean は劣後）。val (mean+max)=0.7958。
-- val/LB 相関は強い (順位完全一致)。学び・R1-R5 考察は `report/01_score_report.md` 参照。
+- **s0-off kernel が Kaggle で実行中のまま終了した**。kernel id: `kunihiro1997/llm-science-exam-03-s0-closedbook`
+  ```bash
+  ~/.local/bin/uv run kaggle kernels status kunihiro1997/llm-science-exam-03-s0-closedbook
+  ~/.local/bin/uv run kaggle kernels output kunihiro1997/llm-science-exam-03-s0-closedbook -p data/tmp/k03_s0off
+  ```
+- COMPLETE していたら出力ログから **s0-off の val MAP@3** を拾う。
+- **純 RAG 効果 = s0-on (0.9042) − s0-off**。これを `report/03_score_report.md`（未作成）に記録 → Step 0 完了。
+- その後 `knowledge/03/cycle03_2_rag_ablation_list.md` の P0→P1 順に ablation を進める。
 
-**Cycle 02 (RAG 投入) 実行済・val 結果**（Kaggle T4 push のみ、**LB は未 submit**）:
-- f1 ensemble (m1/m2/m3 × TF-IDF context, mean+max): **val 0.9333**（closed-book 0.7958 比 **+0.1375**）
-- g1 m2 単独 × context: val 0.9042 / 案① cascade(11slot): val 0.8750（最複雑が最下位）
-- → **RAG が精度向上の主因**を実測で確認。詳細 `report/02_score_report.md`・`knowledge/02/cycle02_9_why_rag_ensemble_works.md`
+### これまでの確定結果
 
-**次の打ち手 (Cycle 03)**: reader を m2 単独に**単純化**し、RAG を系統的 ablation で徹底評価（`knowledge/03/cycle03_1_plan.md`）。まず純 RAG 効果(on/off)を確認 → 最良 retrieval 確定 → 初の LB 取得。
+**Cycle 01（closed-book, LB 取得済）**
 
-最終更新: 2026-05-31（Cycle 02 val 結果記録 + Cycle 03 計画 `knowledge/03/` 作成）
+| 構成 | Public | Private | ref |
+|---|---|---|---|
+| m2 単独（最強 single） | 0.682 | 0.714 | 53113415 |
+| ens m1+m2+m3 mean+max | **0.684** | **0.715** | 53157358 |
+
+**Cycle 02（RAG 投入, val のみ・LB 未取得）**
+
+| 構成 | val MAP@3 | 備考 |
+|---|---|---|
+| f1 ens（m1/m2/m3 × TF-IDF, mean+max） | **0.9333** | closed-book 0.7958 比 +0.1375 |
+| g1 m2 単独 × TF-IDF | 0.9042 | = Step 0 の s0-on |
+| 案① cascade（11 slot） | 0.8750 | 最複雑が最下位 |
+
+- **学び**: RAG が精度向上の主因（plain m1 が 0.40→0.85）。複雑さ≠精度（cascade 最下位）。記事 weight 忠実コピーは弱モデル過大評価で逆効果。
+- 詳細: `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG 評価）/ `cycle02_10`（決定ログ・落とし穴）
+
+最終更新: 2026-05-31（Cycle 03 Step 0 着手・s0-off 実行中で中断。RAG 設定の読み物 `cycle03_3` 追加・commit 55b3446）
 
 ---
 
@@ -40,7 +52,7 @@
 |---|---|---|---|
 | **01** | **Retrieval + Models + Ensemble** (dataset は元 wiki dump 利用) | days 7th place 派生：90-word chunk + FAISS + e5-base/gte-base + DeBERTa v3 large + TTA + mean+max | 0.80-0.85 (フル) / 0.70+ (簡略) |
 | **02** | **RAG 投入 + 記事構成 ensemble** | TF-IDF retrieval を 3 DeBERTa(m1/m2/m3) に注入。**val 0.7958→0.9333 (+0.137) を確認（LB は未取得）**。詳細 `report/02_score_report.md` | 達成（val） |
-| **03** | **reader 単純化 + RAG 徹底評価** | reader を **m2 単独に固定**（cascade/ensemble の複雑さは Cycle02 で精度に寄与せず）。RAG の系統的 ablation で最良 retrieval を確定 + 初の LB 取得。詳細 `knowledge/03/cycle03_1_plan.md` | RAG 純効果の定量化 |
+| **03 🟢進行中** | **reader 単純化 + RAG 徹底評価** | reader を **m2 単独に固定**。RAG を系統 ablation で最良 retrieval 確定 + 初の LB 取得。**Step 0（純RAG効果）の s0-off 実行中で中断**。詳細 `knowledge/03/cycle03_1_plan.md` | RAG 純効果の定量化 |
 | **04** | **データ拡張** | @radek1 6.5k / cdeotte MMLU / synthetic by Claude Opus 4.7 等で train データ増強 | +0.02-0.04 |
 | **05** | **2026 視点での近代化** | ModernBERT 8K 長 context、bge-reranker-v2-m3、Qwen 3 8B (unsloth LoRA) を比較 | 検討 |
 
@@ -94,36 +106,31 @@
 - [ ] context 付き MCQ 学習 + 推論
 - [ ] CV / LB を Cycle 01 v1 と比較
 
-### 🔵 TODO (後で: Cycle 02 — RAG 作り替え + 記事構成 ensemble)
+### ✅ Done (Cycle 02 — RAG 投入 + 記事構成 ensemble)
 
-**2026-05-30 方針更新**: 記事 (days 7th) を `r.jina.ai` 経由で全文再取得し、手元前提の誤りが判明。
-**コーパスは cirrussearch ではなく Wikipedia-20230801 (bwandowando)**（cirrussearch は記事に出てこない）。
-Cycle 02 の案を 3 つに整理（ビルド順: 案③ → 案② → 案①）:
+3 案を実装し Kaggle T4 で実行（val 取得済・**LB は未 submit**）。詳細は `report/02_*`、`knowledge/02/cycle02_{5..10}`。
 
-- [ ] **案③ retrieval 改善** (`knowledge/02/cycle02_7_rag_improved.md`) — reranker(bge-reranker-v2-m3) + hybrid + embedder ablation。**最初に着手**（他案の前提）
-  - [x] 実装 spec を build-ready 化 (`knowledge/02/cycle02_8_rag_v2_improved_spec.md`, 2026-05-30) — g0(TF-IDF) / g1(gte-small dense) / g2(hybrid RRF + bge-reranker) の提出設計・依存 Dataset・時間見積を確定。reader は m2 単独固定で retrieval 純効果を測る
-  - [ ] §4: gte-small / bge-reranker-v2-m3 を Kaggle Dataset 化（まず公開検索）
-  - [ ] g1 コード: `02_rag_m2_only.py` の build_context を gte-small dense に置換 → `kaggle/02_rag_dense/`
-  - [ ] g2 コード: g1 + dense&sparse RRF + bge-reranker → `kaggle/02_rag_hybrid_rerank/`
-  - [ ] ローカル smoke + retrieval recall@50 確認（学習・提出は Kaggle 側、ローカル長時間 GPU は回さない）
-- [ ] **案② 既存 3 DeBERTa で ensemble** (`knowledge/02/cycle02_6_cycle01_models_days_ensemble.md`) — m1/m2/m3 × context の weighted mean+max。新規学習不要・**最速で Cycle01 超え**
-- [ ] **案① 記事忠実レプリカ** (`knowledge/02/cycle02_5_days_faithful_replica.md`) — 全 11 モデル(8 DeBERTa + 3 LLM)。reference target、LLM 追加は余力時
-- [ ] ablation: reranker 有無 / hybrid fusion / context 軸 / weight を `report/02_score_report.md` に記録
-- [ ] commit (`02 rag rebuild + days-style ensemble ...`)
-- ⚠️ 旧計画 `dataset_improvements.md` / `wikipedia_retrieval_plan.md` の cirrussearch 前提は案③が上書き
+- [x] 記事 (days 7th) を `r.jina.ai` で全文再取得 → 手元前提の誤り訂正（コーパスは cirrussearch でなく Wikipedia-20230801 系。旧計画は `knowledge/02/old/` へ隔離）
+- [x] f1 ens（m1/m2/m3 × TF-IDF, mean+max）push・実行 → val 0.9333
+- [x] g1 m2 単独 × TF-IDF push・実行 → val 0.9042
+- [x] 案① cascade（11 slot 4-stage, LLM→m1/m2/m3 置換）push・実行 → val 0.8750（OOM→ゲートbug を 3 回 push で修正）
+- [x] 評価ドキュメント: `report/02_score_report.md`（スコア+R1-R5）/ `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG なぜ効くか）/ `cycle02_10`（決定ログ・落とし穴）
+- 残: 最良 f1 の LB 取得（Cycle 03 で実施予定）
 
-### 🔵 TODO (次: Cycle 03 — reader 単純化 + RAG 徹底評価)
+### 🟢 進行中 (Cycle 03 — reader 単純化 + RAG 徹底評価)
 
-**方針（2026-05-31 ユーザー指示）**: Cycle 02 で「複雑さ≠精度」（cascade 0.875 < ensemble 0.933、m2単独 0.904 が肉薄）が判明。
-Cycle 03 は **reader を m2 単独に固定**し、浮いた予算を **RAG の系統的 ablation** に投じて RAG の有用性を定量化する。計画: `knowledge/03/cycle03_1_plan.md` / ablation 網羅リスト: `knowledge/03/cycle03_2_rag_ablation_list.md`
+**方針**: Cycle 02 で「複雑さ≠精度」判明（cascade 0.875 < ens 0.933、m2 単独 0.904 が肉薄）。reader を **m2 単独に固定**し RAG を系統 ablation。計画 `knowledge/03/cycle03_1_plan.md` / ablation 表 `cycle03_2` / 読み物 `cycle03_3`。
 
-- [ ] **Step 0**: 純 RAG 効果（context on/off, max_len=512 統制）を val で確定 ← まず最初
-- [ ] **P0**: retrieval recall@k 計測（層別評価の土台）
-- [ ] **P1**: top-k / context長 / embedder(TF-IDF→gte-small) / reranker / chunk長 / hybrid(RRF) を 1 変更 1 実験で ablation
-- [ ] **P1**: 誤答 4 分類（retrieval-miss / rerank-miss / reader-miss / unanswerable）
-- [ ] 最良構成を 1 本 submit → **Cycle02 系で初の LB 取得** → val↔LB ギャップ確定
-- [ ] `report/03_score_report.md` を R1–R5 + ablation 表で記述
-- [ ] commit (`03 reader 単純化 + RAG ablation ...`)
+- [x] 読み物 `knowledge/03/cycle03_3_rag_settings_story.md`（RAG 設定をストーリー解説）
+- [🟢] **Step 0**: 純 RAG 効果（context on/off, max_len=512 統制）
+  - s0-on = g1（val 0.9042）取得済
+  - s0-off = `kaggle/03_s0_closedbook/` push 済・**Kaggle 実行中のまま中断** → 再開時に status/output 取得（冒頭「再開したらまずこれ」参照）
+  - 純 RAG Δ = s0-on − s0-off を `report/03_score_report.md`（未作成）に記録
+- [ ] P0: retrieval recall@k 計測
+- [ ] P1: top-k / context長 / embedder(TF-IDF→gte-small) / reranker(bge-reranker-v2-m3) / hybrid(RRF) を 1 変更 1 実験で ablation（`cycle03_2` 順）
+- [ ] P1: 誤答 4 分類（retrieval-miss / rerank-miss / reader-miss / unanswerable）
+- [ ] 最良構成を 1 本 submit → Cycle 02 系で初の LB 取得 → val↔LB ギャップ確定
+- [ ] `report/03_score_report.md` を R1–R5 + ablation 表で記述 → commit
 
 ### 🔵 TODO (後で: Cycle 04+)
 
