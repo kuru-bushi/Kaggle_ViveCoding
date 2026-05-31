@@ -47,12 +47,18 @@
 
 > 理由: 学習は GPU 時間 / ディスク / メモリを長時間占有する。前提合意のないまま走らせると、ユーザーの想定とズレた成果物 (LB に出ない CSV、目的と違う構成 etc.) を作って時間を無駄にする。Cycle 01 v1 で実例あり (CSV 提出は Public LB の visible test 200 行しか採点されない、Code Competition は Notebook 提出が本筋)。
 
-#### 3-bis. 本番学習は Kaggle T4 上で行う / ローカル学習は原則しない（2026-05-30 ユーザー指示）
+#### 3-bis. 学習・推論は 100% Kaggle Notebook 上で行う / ローカル GPU 学習は禁止（2026-05-31 ユーザー指示で強化）
+
+> **大原則: モデルの学習・推論はすべて Kaggle T4 上（`kaggle kernels push` 先）で行う。ローカル GPU では学習しない。** これがリソース的に最も楽（ローカル GPU を占有しない・WSL2 の I/O 制約を受けない）で、実績もある（Cycle 02 f1/g1 は push のみで成功）。
 
 - **本コンペは Code Competition**。提出物は CSV ではなく **Notebook（コード）**。`kaggle kernels push` でコードを上げると **Kaggle の T4 上で学習・推論が実行され**、そこで `submission.csv` が生成される。**学習を取りに行く場所は Kaggle であって、ローカル GPU ではない**。
-- したがって **提出のためにローカルでモデルを学習させる必要はない**。ローカルでやるのは **配線 smoke（コードが動くかの最小確認）だけ**。
-  - smoke = 数行データ・1 step・縮小 corpus で「retrieve → context → tokenize → 1 step → infer → csv 出力」が通るかの確認。**スコアは見ない**（val MAP@3=0 で正常）。internet OFF の Kaggle で実行が落ちて 1 提出を無駄にする事故を防ぐのが目的。
-- **「必要最低限」と言われた時のローカル学習は 3 分以内に収める**。どうしてもローカル学習が要る構成（例: ローカルで学習した重みを Kaggle Dataset 化する inference-only Notebook）でのみ、数十行・1 epoch 等の縮小設定で 3 分以内に走らせる。それ以外はローカル学習をしない。
+- **提出のためにローカルでモデルを学習させない**（禁止）。`NN_train_pred.py` のローカル長時間学習も原則やらない。
+- **動作確認の優先順位**（上ほど推奨）:
+  1. **push して Kaggle 実行ログで確認**（本番と同一環境。internet OFF の落ち方も含め最も確実）。**`push` には 1 日あたりの回数制限が無い**ので、配線が通るまで何度でも push してログで確認してよい（消費するのは GPU 時間のみ → 下記）。**ローカル GPU で学習させると非常に時間がかかる（WSL2 I/O 制約・GPU 占有）ため、学習も配線確認も Kaggle Notebook 上で行う。**
+  2. **ローカルの GPU を使わないドライラン**（import が通るか・retrieve 関数が数行で動くか・出力 csv の列/形式が正しいか。**モデル forward はしない＝数秒で終わる**。即死系の typo / ロジックバグだけ潰す）。これは push 前に GPU 時間を節約したい時の任意手段で、必須ではない。
+- **唯一の有限リソースは Kaggle GPU 週 30 時間**（push の回数ではなく実行時間）。1 実行が数十分なので週単位では余裕があるが、配線ミスで無駄に何度も回さないよう、即死バグだけは push 前の数秒ドライランで潰すと節約になる。
+- **ローカルで GPU を使う smoke は原則しない**。どうしても必要なら **GPU forward を含めても 3 分以内**に収める縮小設定でのみ。ただし極端に縮めると本番と乖離したエラーが出る（例: `max_len=96` で `truncation="only_first"` がオプションを残せず Truncation error → 本番 512 では出ない偽陽性）。**縮小しすぎた smoke のエラーは本番のバグとは限らない**点に注意。
+- 例外: ローカルで学習した重みを Kaggle Dataset 化する inference-only Notebook 構成を採る場合のみローカル学習が要るが、本プロジェクトは **Kaggle 上 fine-tune を既定**とし、この例外は採らない。
 
 ### 4. Submit する前の確認（必須）
 
@@ -62,8 +68,10 @@ Code Competition の提出は **2 段階の別操作**。混同しない:
 
 | 操作 | コマンド | 何が起きるか | 制限 | 並列 |
 |---|---|---|---|---|
-| **push（コードのアップロード + Kaggle 上で実行）** | `kaggle kernels push -p <dir>/` | Notebook が **Kaggle の T4 上で学習・推論**し、`/kaggle/working/submission.csv` を生成 | ほぼ無制限 | **複数 Notebook を同時に並列実行できる**（1 本の完了を待つ必要なし） |
-| **submit（出力 csv をコンペに提出）** | `kaggle competitions submit -c <comp> -k <kernel> -v <ver> -f submission.csv -m "<msg>"` | push 済 kernel の **実行完了後の出力**をリーダーボードに提出 → Public LB が出る | **Kaggle 5/日・自主 1/日** | 1 回 1 ファイル |
+| **push（コードのアップロード + Kaggle 上で実行）** | `kaggle kernels push -p <dir>/` | Notebook が **Kaggle の T4 上で学習・推論**し、`/kaggle/working/submission.csv` を生成 | **1 日あたりの回数制限なし**（消費は GPU 週 30h のみ）→ **配線確認は push で何度でも行える** | **複数 Notebook を同時に並列実行できる**（1 本の完了を待つ必要なし） |
+| **submit（出力 csv をコンペに提出）** | `kaggle competitions submit -c <comp> -k <kernel> -v <ver> -f submission.csv -m "<msg>"` | push 済 kernel の **実行完了後の出力**をリーダーボードに提出 → Public LB が出る | **Kaggle 5/日・自主 1/日**（希少。配線確認には使わない） | 1 回 1 ファイル |
+
+→ つまり **動作確認（配線チェック）は push で行い、1 日制限を消費しない**。submit の 1 日枠は「LB に出す本命 1 本」にだけ使う。
 
 - **順序**: `push`（アップロード+実行）→ kernel が COMPLETE → `submit`（提出）。**実行が終わるまで submit はできない**（出力 csv が無い）。
 - **「アップロードだけ」と言われたら `push` のみ**行い、`submit` はしない。push は quota が緩いので複数本を並列に上げてよい。

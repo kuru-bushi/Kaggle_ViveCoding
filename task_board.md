@@ -27,7 +27,7 @@
 - Wikipedia retrieval (e5-base + FAISS) を context 注入 → 上限を引き上げる（固有名詞・数値設問の取りこぼしが現状の主なボトルネック）
 - ensemble に retrieval/TTA 軸を足して多様性を増やす（Cycle 03）
 
-最終更新: 2026-05-29
+最終更新: 2026-05-30（Cycle 02 案③ 実装 spec `cycle02_8` 確定）
 
 ---
 
@@ -98,6 +98,11 @@
 Cycle 02 の案を 3 つに整理（ビルド順: 案③ → 案② → 案①）:
 
 - [ ] **案③ retrieval 改善** (`knowledge/02/cycle02_7_rag_improved.md`) — reranker(bge-reranker-v2-m3) + hybrid + embedder ablation。**最初に着手**（他案の前提）
+  - [x] 実装 spec を build-ready 化 (`knowledge/02/cycle02_8_rag_v2_improved_spec.md`, 2026-05-30) — g0(TF-IDF) / g1(gte-small dense) / g2(hybrid RRF + bge-reranker) の提出設計・依存 Dataset・時間見積を確定。reader は m2 単独固定で retrieval 純効果を測る
+  - [ ] §4: gte-small / bge-reranker-v2-m3 を Kaggle Dataset 化（まず公開検索）
+  - [ ] g1 コード: `02_rag_m2_only.py` の build_context を gte-small dense に置換 → `kaggle/02_rag_dense/`
+  - [ ] g2 コード: g1 + dense&sparse RRF + bge-reranker → `kaggle/02_rag_hybrid_rerank/`
+  - [ ] ローカル smoke + retrieval recall@50 確認（学習・提出は Kaggle 側、ローカル長時間 GPU は回さない）
 - [ ] **案② 既存 3 DeBERTa で ensemble** (`knowledge/02/cycle02_6_cycle01_models_days_ensemble.md`) — m1/m2/m3 × context の weighted mean+max。新規学習不要・**最速で Cycle01 超え**
 - [ ] **案① 記事忠実レプリカ** (`knowledge/02/cycle02_5_days_faithful_replica.md`) — 全 11 モデル(8 DeBERTa + 3 LLM)。reference target、LLM 追加は余力時
 - [ ] ablation: reranker 有無 / hybrid fusion / context 軸 / weight を `report/02_score_report.md` に記録
