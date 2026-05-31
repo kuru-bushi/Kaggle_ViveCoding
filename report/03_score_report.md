@@ -51,9 +51,9 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | sentence（最小）| 03-chunk-sentence | 9.60M | 0.9208 | 0.900 | 0.950 | 0.932 | **0.500** | 0.600 | **3** | PENDING (53214323) | — |
 | **token256（中）** | 03-chunk-token256 | 2.35M | **0.9375** | 0.875 | 1.000 | 0.938 | **0.825** | 0.900 | **0** | PENDING (53214329) | — |
-| paragraph（最大・現状相当）| 03-chunk-paragraph | 2.10M | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| paragraph（最大・現状相当）| 03-chunk-paragraph2 | 2.10M | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 
-> 実行状況（2026-05-31）: sentence/token256 = **COMPLETE・submit済**（LB採点 PENDING）。paragraph = push が Kaggle API 一時不調（404/Connection aborted）で失敗 → **リトライpush→完了→submit の復旧監視を稼働中**。
+> 実行状況（2026-05-31）: sentence/token256 = **COMPLETE・submit済**（LB採点 PENDING）。paragraph = 旧 id への push が `Notebook not found` を 30 回連続（初回 GPU 上限エラーで slug が中途半端に予約され CREATE 不能化）→ **新 id `03-chunk-paragraph2` で再 push 成功**、完了待ち→submit を監視中。
 > 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
 
 ### 暫定所見（paragraph 待ちだが既に傾向あり）
