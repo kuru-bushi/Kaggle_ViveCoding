@@ -13,7 +13,8 @@
 
 ### ⏭️ 再開したらまずこれ（次の一手）
 
-- **B1 chunk ablation 完了**: val MAP@3 = **token256(中) 0.9375 > sentence(小) 0.9208 > paragraph(大) 0.9042**（U 字＝中粒度が最良）。3 本 submit 済（53214323/53214329/53215723, **LB 採点 PENDING**）。記録 `cycle03_4` / `report/03` B1。
+- **03_01 = chunk ablation 実施**（= B1）: val token256 0.9375 / sentence 0.9208 / paragraph 0.9042。3 本 submit 済（53214323/53214329/53215723, LB 待ち）。レポート → **`report/03/03_01_chunk_size.md`**（新フォルダ構成）。
+  - ⚠️ **最適 chunk は未確定**: 確かなのは「過分割(sentence)が retrieval を壊す」まで。中 vs 大は val=40 ノイズ・context 予算交絡・proxy recall・LB 不在で未確定。確定には 5-fold/予算交絡除去/真recall/LB が要る（03_01 §参照）。暫定既定 = token256。
   - 機序: 小=retrieval-miss(recall@5 0.500)、大=reader-miss(5)。**chunk size = retrieval不足↔reader希釈 のトレードオフノブ**と実証。
   - **LB が出たら**: 3 本の Public/Private を B1 表に転記し、val↔LB 順位整合を確認（Cycle02系で初の LB）。
 - **次の ablation**（`cycle03_2` 順, reader=m2 固定）: P1 top-k(E1) / context長(E2) / embedder TF-IDF→gte-small(C1) / reranker(D1) / hybrid(C3)。chunk は **token256 を既定**に採用。
@@ -39,7 +40,7 @@
 - **学び**: RAG が精度向上の主因（plain m1 が 0.40→0.85）。複雑さ≠精度（cascade 最下位）。記事 weight 忠実コピーは弱モデル過大評価で逆効果。
 - 詳細: `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG 評価）/ `cycle02_10`（決定ログ・落とし穴）
 
-最終更新: 2026-05-31（**Cycle 03 B1 chunk ablation 完了**: val token256 0.9375 > sentence 0.9208 > paragraph 0.9042、3本submit済(LB待ち)。中粒度が最良＝小は引けない/大は読めない。次は token256 既定で top-k/context長/embedder/reranker ablation）
+最終更新: 2026-06-01（**Cycle 03 実験別レポートを `report/03/03_NN` 構成に**。03_01=chunk size を作成し、最適 chunk は**未確定**である旨と確定実験計画(5-fold/予算交絡除去/真recall/LB)を明記。3本submit済(LB待ち)。次の 03_02=context長で予算交絡も外す）
 
 ---
 

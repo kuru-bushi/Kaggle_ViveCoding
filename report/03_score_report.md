@@ -56,7 +56,7 @@
 > 実行状況（2026-05-31）: **3 本とも COMPLETE・submit 済**（sentence 53214323 / token256 53214329 / paragraph 53215723、LB 採点 PENDING）。paragraph は旧 id が `Notebook not found` 焼き付き → 新 id `03-chunk-paragraph2` で再 push して取得。
 > 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
 
-### 確定所見（chunk size の効果・3 本そろい）— **中粒度(token256)が最良**
+### 所見（⚠️ 暫定・val=40 ノイズ内・詳細は [`report/03/03_01`](03/03_01_chunk_size.md)）— 中粒度(token256)が最良「らしい」
 - **U 字（中粒度が頂点）**: val MAP@3 = sentence **0.9208** / token256 **0.9375** / paragraph **0.9042**。**token256 が最良**、paragraph（=Cycle02 と同設定）が最下位。token256 は paragraph 比 **+0.033**。
 - **小さすぎ（sentence）は retrieval が壊れる**: 段落→9.6M 文に過分割 → recall@5 が 0.825→**0.500** に急落、retrieval-miss 3。chunk が短く TF-IDF が拾えない（`knowledge/search/04` 原則3「minimum sufficient」を下回る）。
 - **大きすぎ（paragraph）は reader が薄まる**: recall は token256 と同等(@5 0.825)〜やや上(@50 0.925)なのに **reader-miss が最多(5)**＝「根拠は引けているのに長文 context に紛れて読み違える」。val は最低。
@@ -78,16 +78,18 @@
 | reader 重み | `nags98/openassistantreward-model-deberta-v3-large-v2` | DeBERTa-v3-large（435M, m2）。Cycle 01 最良 single |
 | コンペデータ | `kaggle-llm-science-exam` | 公式 train 200 / test。train を 80/20（val=40, SEED=42）|
 
-## データセット別の最適 chunk size（本サイクルの結論）
+## データセット別の最適 chunk size（⚠️ 暫定・未確定）
 
-> 「検索 DB を**どの粒度で chunk 化するのが最適か**」を val MAP@3 / recall で決めた表。**DB ごとに最適粒度は変わりうる**ので、コーパスを増やしたら（例: Wikipedia-20230801）行を追加して再測定する。
+> **詳細・確定のための実験計画は [`report/03/03_01_chunk_size.md`](03/03_01_chunk_size.md) を参照。**
+> 現時点で確定しているのは「**過分割(sentence)は retrieval を壊す**」まで。中 vs 大の優劣は **val=40 のノイズ ±0.025・context 予算交絡・proxy recall・LB 不在**で**未確定**。テストした検索 DB も 1 個のみ＝「各データセット別」は語れない。
 
-| 検索 DB | 最適 chunk | val MAP@3 | 根拠 |
+| 検索 DB | 暫定最適 chunk | 確度 | 備考 |
 |---|---|---|---|
-| **`mbanaei/all-paraphs-parsed-expanded`** | **token256（~256token / ~200word, overlap なし）** | **0.9375** | sentence(過分割) 0.9208 / paragraph(無分割) 0.9042 を上回る。recall@5 0.825・retrieval-miss 0・reader-miss も最小級 |
+| `mbanaei/all-paraphs-parsed-expanded` | token256（~256token） | **低** | sentence 0.9208 / token256 0.9375 / paragraph 0.9042（差は val ノイズ内）。要 5-fold + 予算交絡除去 + LB |
+| （将来追加コーパス）| — | — | コーパス追加時に chunk sweep を再実行 |
 
-- このコーパスは**元々が段落単位**。それを **~256token に再分割**するのが最良で、**それ以上小さく（文単位）すると retrieval が壊れ**、**そのまま（段落）だと reader が希釈**される。
-- 採用: 以降の Cycle 03 ablation は **chunk = token256 を既定**にする。
+- **確定には何が要るか**（[`03/03_01`](03/03_01_chunk_size.md) §「何を試せば分かるか」）: ①val 5-fold 化でノイズ除去 ②context 予算交絡を外す(=03_02 と一体) ③真の gold-passage recall ④LB ⑤chunk 細格子+overlap ⑥複数コーパスで各々 sweep。
+- 暫定採用: 以降の ablation の既定 chunk は **token256**（最も妥当だが未確定）。
 
 ## Cycle 03 まとめ（現時点）
 
