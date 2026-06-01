@@ -17,7 +17,8 @@
   - ⚠️ **最適 chunk は未確定**: 確かなのは「過分割(sentence)が retrieval を壊す」まで。中 vs 大は val=40 ノイズ・context 予算交絡・proxy recall・LB 不在で未確定。確定には 5-fold/予算交絡除去/真recall/LB が要る（03_01 §参照）。暫定既定 = token256。
   - 機序: 小=retrieval-miss(recall@5 0.500)、大=reader-miss(5)。**chunk size = retrieval不足↔reader希釈 のトレードオフノブ**と実証。
   - **LB が出たら**: 3 本の Public/Private を B1 表に転記し、val↔LB 順位整合を確認（Cycle02系で初の LB）。
-- **次の ablation**（`cycle03_2` 順, reader=m2 固定）: P1 top-k(E1) / context長(E2) / embedder TF-IDF→gte-small(C1) / reranker(D1) / hybrid(C3)。chunk は **token256 を既定**に採用。
+- **次 = 03_02「測定の地固め」**（advisor 指摘で再定義）: val=40 の SE ~±0.06 は以降 ablation の期待Δ(±0.01-0.03)より大きく**そのままでは全部結論不能**。よって 03_02 で **①val 5-fold(val=200)化 ②context 予算引き上げ(max_len 1024等) ③その予算で chunk 再比較(token256 vs paragraph で 03_01 の交絡を閉じる)** を同梱。
+  - その後 03_03+ で top-k(E1) / embedder gte-small(C1) / reranker(D1) を**5-fold 上で**測る。chunk 暫定既定=token256。
 - **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。
 
 ### これまでの確定結果

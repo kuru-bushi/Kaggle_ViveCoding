@@ -17,7 +17,7 @@
 - 機序の質的差は確か: sentence の失敗 = *retrieval-miss*（引けない）、paragraph の失敗 = *reader-miss*（引けるが読めない）。
 
 ### 言えないこと（確定不可）
-- **「token256 が最適」とは断定できない**: val=40 のノイズは **±0.025（≒1 問）**。token256(0.9375) と sentence(0.9208) の差は **0.0167 < ノイズ** → **統計的に区別できない**。paragraph(0.9042) との差(0.033)も ~1.3 問分で境界。
+- **「token256 が最適」とは断定できない**: val=40 の MAP@3 平均の標準誤差は **~±0.05〜0.06**（per-question スコア std ~0.4 / √40 ≈ 0.063。当初の「±0.025＝1問」は楽観すぎた）。token256(0.9375) vs sentence(0.9208) の差 0.017、vs paragraph(0.9042) の差 0.033 は **いずれも SE 以下** → **3 者とも reader レベルでは統計的に区別できない**。
 - **「各データセット」を語れない**: テストした検索 DB は **`mbanaei/all-paraphs-parsed-expanded` の 1 個のみ**。他コーパスでの最適粒度は未測定なので「データセット別」の表は 1 行しか埋まらず、その 1 行も暫定。
 - **recall は proxy**（正解選択肢の内容語が chunk に 60%以上含まれるか）であって真の gold-passage recall ではない → 絶対値は信用しない。
 - **LB 未取得**（val↔LB ギャップ不明。Cycle 01 では val が +0.08〜0.11 楽観的だった）。
@@ -31,8 +31,8 @@
 
 | # | 試すこと | 何が解決するか | コスト |
 |---|---|---|---|
-| 1 | **val を 5-fold(val=200)化** | ノイズ ±0.025 → ~±0.011 に縮小。token256 vs sentence の 0.017 差が判定可能に | 中（学習 5×）|
-| 2 | **context 予算の交絡を除去**して再走（`max_len` を chunk が切れない値=1024 等に、`CONTEXT_MAX_CHARS` も連動）| 「chunk size の純効果」を truncate 効果から分離。= **03_02（context長）と一体で設計**すべき | 低 |
+| 1 | **val を 5-fold(val=200)化 ← 最優先** | SE ~±0.06 → ~±0.028 に縮小。**これ無しでは以降の ablation（top-k ±0.01-0.02 等）は全部ノイズ未満で結論不能**。よって「someday」でなく**次の 03_02 に同梱すべき最重要手**。| 中（学習 5×）|
+| 2 | **context 予算交絡を除去 + chunk 再比較**（`max_len`=1024 等・`CONTEXT_MAX_CHARS` 連動に上げ、その予算で **token256 vs paragraph を再走**）| 「paragraph が低い」が chunk size のせいか truncate のせいかを分離。**予算を上げるだけで paragraph を再比較しないと 03_01 の中心的未解決問題が閉じない** | 低 |
 | 3 | **真の gold-passage recall** を測る（50 問に正解根拠 Wikipedia 段落を手動 or GPT で注釈）| proxy でなく本物の recall@k で chunk 粒度を評価 | 中（注釈）|
 | 4 | **LB で確認**（最良 1〜2 chunk を submit）| val↔LB の順位整合を確認（Cycle02 系初の LB）| submit 枠 |
 | 5 | **chunk 格子を細かく + overlap**（128/192/256/384 token × overlap{0,64}）| 「中粒度のどこが頂点か」を解像度を上げて特定（days は (60,2)〜(150,6) を sweep）| 中 |

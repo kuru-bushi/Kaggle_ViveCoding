@@ -54,7 +54,7 @@
 | paragraph（最大・現状相当）| 03-chunk-paragraph2 | 2.10M | 0.9042 | 0.875 | 0.950 | 0.917 | 0.825 | **0.925** | 0 | PENDING (53215723) | — |
 
 > 実行状況（2026-05-31）: **3 本とも COMPLETE・submit 済**（sentence 53214323 / token256 53214329 / paragraph 53215723、LB 採点 PENDING）。paragraph は旧 id が `Notebook not found` 焼き付き → 新 id `03-chunk-paragraph2` で再 push して取得。
-> 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 ノイズ ±0.025 / recall は proxy（相対比較用）。
+> 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 の SE ~±0.06（要 5-fold）/ recall は proxy（相対比較用）。
 
 ### 所見（⚠️ 暫定・val=40 ノイズ内・詳細は [`report/03/03_01`](03/03_01_chunk_size.md)）— 中粒度(token256)が最良「らしい」
 - **U 字（中粒度が頂点）**: val MAP@3 = sentence **0.9208** / token256 **0.9375** / paragraph **0.9042**。**token256 が最良**、paragraph（=Cycle02 と同設定）が最下位。token256 は paragraph 比 **+0.033**。
@@ -62,7 +62,7 @@
 - **大きすぎ（paragraph）は reader が薄まる**: recall は token256 と同等(@5 0.825)〜やや上(@50 0.925)なのに **reader-miss が最多(5)**＝「根拠は引けているのに長文 context に紛れて読み違える」。val は最低。
 - **中粒度(token256)が両者の良いとこ取り**: recall 高(0.825@5, retrieval-miss 0) かつ reader-miss も paragraph より少ない(4) → val 最良。
 - **誤答 4 分類で機序が見える**: sentence の失敗は *retrieval-miss*（引けない）、paragraph の失敗は *reader-miss*（引けるが読めない）と**質が違う**。chunk size は「retrieval 不足」と「reader 希釈」のトレードオフを動かすノブだと実証。
-- 注: val=40 ノイズ ±0.025 のため token256 vs sentence の差(0.017)は要 LB 確認。recall は proxy（相対比較用）。**LB 採点が出たら val↔LB を突き合わせる**。
+- 注: val=40 の SE ~±0.06（per-question std 0.4/√40）のため token256/sentence/paragraph の差(0.017〜0.033)は**いずれもノイズ未満**。**5-fold(val=200)化が先決**、LB でも確認。recall は proxy。
 
 | chunk | val MAP@3 | recall@5 | retrieval-miss | reader-miss | 主因 |
 |---|---|---|---|---|---|
@@ -81,7 +81,7 @@
 ## データセット別の最適 chunk size（⚠️ 暫定・未確定）
 
 > **詳細・確定のための実験計画は [`report/03/03_01_chunk_size.md`](03/03_01_chunk_size.md) を参照。**
-> 現時点で確定しているのは「**過分割(sentence)は retrieval を壊す**」まで。中 vs 大の優劣は **val=40 のノイズ ±0.025・context 予算交絡・proxy recall・LB 不在**で**未確定**。テストした検索 DB も 1 個のみ＝「各データセット別」は語れない。
+> 現時点で確定しているのは「**過分割(sentence)は retrieval を壊す**」まで。中 vs 大の優劣は **val=40 の SE ~±0.06・context 予算交絡・proxy recall・LB 不在**で**未確定**。テストした検索 DB も 1 個のみ＝「各データセット別」は語れない。
 
 | 検索 DB | 暫定最適 chunk | 確度 | 備考 |
 |---|---|---|---|
