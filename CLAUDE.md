@@ -110,24 +110,10 @@ Code Competition の提出は **2 段階の別操作**。混同しない:
 
 > 理由: 「単発で 1 ファイル提出」という頭で push すると、サイクル全体の進捗把握が壊れる。表を毎回出すことで「全体計画 vs 現実」のズレが即座に検出できる。Cycle 01 の振り返りで「提出ファイル一覧と backbone の対応が取れない」事故が起きた実例あり (2026-05-28)。
 
-### 6. HF / モデル重みのダウンロード — 最速の方法（必ずこれを使う）
+### 6. HF / モデル重みのダウンロード（必ず prefetch 経由・単発 curl 禁止）
 
-WSL2 環境では多くの DL 経路が rate limit / NAT で 1–4 MB/s に張り付く。実測比較の結果、**最速かつ最も安定するのは `scripts/prefetch_hf_model.py` 経由の `snapshot_download` (Xet / hf_transfer + parallel workers + safetensors 優先)** 1 択。
-
-```bash
-~/.local/bin/uv run python scripts/prefetch_hf_model.py \
-    --repo <hf-user>/<model-name> \
-    --dest data/tmp/<model-name> \
-    --workers 8
-```
-
-- `--workers 8` で並列ファイル取得、Xet/hf_transfer で 1 ファイル内チャンク並列も同時に効く
-- safetensors を優先取得。`.safetensors` が無いリポは自動で `.bin` にフォールバック
-- 既に dest にウェイトがあれば skip。`--force` で再 DL
-- スクリプトが `HF_XET_HIGH_PERFORMANCE=1` / `HF_HUB_ENABLE_HF_TRANSFER=1` を setdefault するのでユーザー設定不要
-- **Kaggle Dataset / コンペデータ**: `kaggle datasets download -d <ref> -p <dest> --unzip` または `kaggle competitions download -c <comp> -p <dest>`
-- **やってはいけない**: 単発 `curl`/`wget` で巨大 weight を取る（遅く resume も無い）、Windows 側 `curl.exe` 経由（`/mnt/c/` 越し write が overhead）
-- 高頻度に必要なら `.env` の `HF_TOKEN` にアクセストークンを置く（rate-limit 解除、スクリプトが自動使用）
+- モデル/重みの DL は **必ず `scripts/prefetch_hf_model.py` 経由**（WSL2 の素 curl/wget は 1–4MB/s で遅く resume 無し。**単発 `curl`/`wget` での巨大 weight 取得・Windows `curl.exe` 経由は禁止**）。Kaggle データは `kaggle datasets download` / `kaggle competitions download`。
+- **具体的コマンド（`--repo/--dest/--workers`）・オプション・`HF_TOKEN` 設定は → [`scripts/README.md`](scripts/README.md) 「HF / モデル重みの事前 DL」節**（本体をそこに集約）。
 
 ---
 

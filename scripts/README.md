@@ -51,10 +51,21 @@ uv run python scripts/submit.py --message "01 baseline ..."
   -m "submission message"
 ```
 
-## HF Model の事前 DL（任意）
+## HF / モデル重みの事前 DL（最速手順・`CLAUDE.md §6` の本体）
 
-WSL2 環境では HF CDN への素の curl が 2-3 MB/s で遅い。`hf_transfer` を使うと多少高速化:
+WSL2 では多くの DL 経路が rate limit / NAT で 1–4 MB/s に張り付く。実測で **最速かつ最安定は `prefetch_hf_model.py`（`snapshot_download` + Xet / hf_transfer + 並列 workers + safetensors 優先）** 一択:
 
 ```bash
-uv run python scripts/prefetch_hf_model.py --model microsoft/deberta-v3-large --out data/tmp/deberta_v3_large
+~/.local/bin/uv run python scripts/prefetch_hf_model.py \
+    --repo <hf-user>/<model-name> \
+    --dest data/tmp/<model-name> \
+    --workers 8
 ```
+
+- `--workers 8` で並列ファイル取得、Xet / hf_transfer で 1 ファイル内チャンク並列も同時に効く
+- safetensors を優先取得。`.safetensors` が無いリポは自動で `.bin` にフォールバック
+- 既に dest にウェイトがあれば skip。`--force` で再 DL
+- `HF_XET_HIGH_PERFORMANCE=1` / `HF_HUB_ENABLE_HF_TRANSFER=1` はスクリプトが setdefault（ユーザー設定不要）
+- **Kaggle Dataset / コンペデータ**: `kaggle datasets download -d <ref> -p <dest> --unzip` または `kaggle competitions download -c <comp> -p <dest>`
+- **やってはいけない**: 単発 `curl`/`wget` で巨大 weight（遅く resume 無し）、Windows 側 `curl.exe` 経由（`/mnt/c/` 越し write が overhead）
+- 高頻度に必要なら `.env` の `HF_TOKEN` を置く（rate-limit 解除、スクリプトが自動使用）

@@ -138,24 +138,24 @@
 
 ---
 
-## 推奨実行順（安い順・依存順 ≠ 重要度順）
+## 精度を上げるための実行順（03_NN マッピング・確定版）
 
-> ⚠️ **この順序は「重要度」ではなく「安い順・依存順」**。重要度は §0 ランキングを見る。例: B1(chunk, 重要度★★★★) は再 index コストが中なので、安い E1(top-k)/E2(context長) を先に消化してから着手する。「重要だが後回し」は矛盾ではなく、cheap-first で土台を固める戦略。
+> 原則: **①測定器を先に整える（noise を期待Δ未満に）→ ②安い reader 側 → ③効果サイズ大の retrieval 本体 → ④余力**。これは「やる順」で、各項目の重要度自体は §0 を見る。
+> 背景: val=40 の SE は **~±0.06**（per-question std 0.4/√40）で、以降 ablation の期待Δ(top-k ±0.01-0.02 / context長・reranker ±0.01-0.03)より**大きい**。**先に 5-fold で noise を潰さないと、後続は全部「ノイズ内で結論不能」になる**（03_01 で実証＝chunk 3者が SE 未満で区別不能だった）。
 
-```
-P0:  A1 純RAG効果(on/off)  →  A2 recall@k 計測
-P1:  E1 top-k  →  E2 context長  →  C1 embedder(TF-IDF→gte-small)  →  D1 reranker
-     →  B1 chunk長  →  C3 hybrid(RRF)  →  A3 誤答4分類
-P2:  C2/C4/D2/E3/E4/F1/F2 を余力と誤答分類の示唆に応じて
-```
+| 順 | 実験 | 変える param（§記号）| 状態 | なぜこの順か |
+|---|---|---|---|---|
+| **03_01** | chunk size | B1（sentence/256token/paragraph）| ✅ 実施・**暫定**（`report/03/03_01`）| 検索単位の当たりを掴む。最適は未確定 |
+| **03_02** | **測定の地固め** | **val 5-fold(=200) + context 予算↑(max_len 1024等) + chunk 再比較(token256 vs paragraph)** | 🔵 **次** | **SE ~±0.06→~±0.028。これ無しに以降は結論不能**。03_01 の予算交絡もここで閉じる（最重要・前提）|
+| 03_03 | top-k 注入数 | E1（k=3/5/10/20）| ⬜ | 予算を上げて初めて意味を持つ。安い・reader 側 |
+| 03_04 | embedder | C1（TF-IDF→gte-small）| ⬜ | **効果サイズ最大(±0.03)**・recall 底上げ。要 gte-small Dataset |
+| 03_05 | reranker | D1（bge-reranker-v2-m3, top-50→上位）| ⬜ | reader-miss を「最良 chunk を先頭」で直接緩和。要 reranker Dataset |
+| 03_06+ | hybrid / overlap / query / corpus | C3 / B2 / C4 / F1 | ⬜ | 余力。**A3 誤答4分類**の示唆（retrieval-miss か reader-miss か）で優先決定 |
 
-- **まず A1/A2**（土台＝純効果と recall の現在地）。
-- 次に **reader 側の安い levers（E1 top-k, E2 長さ）** で「今の retrieval をどう渡すと最大化するか」を絞る。
-- そのうえで **retrieval 本体（C1 embedder, D1 reranker, C3 hybrid）** に投資。ここが効果サイズ大。
-- **A3 誤答 4 分類**を P1 終盤に挟み、残差の主因（retrieval-miss か reader-miss か）で P2 の優先を決める。
+- すべて **reader=m2 単独固定・1 変更 1 実験**。**03_03 以降は 5-fold 上で**測る。
+- A2(recall@k) と A3(誤答4分類) は各 run の出力に同梱済（chunk run の評価系を流用）→ 専用 run は不要、各実験で同時取得。
 
-> 各 ablation の結果（val Δ・recall・所見）は `report/03_score_report.md` の ablation 表に 1 行ずつ追記する。
-> 「効かなかった」も必ず記録（`knowledge/search/04` §7.2 のループ・フォーマット）。
+> 各 ablation の結果（val Δ・recall・所見）は `report/03/03_NN_*.md` に 1 実験 1 ファイルで記録。「効かなかった」も必ず残す（`knowledge/search/04` §7.2）。
 
 ---
 

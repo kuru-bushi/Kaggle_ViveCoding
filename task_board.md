@@ -18,7 +18,15 @@
   - 機序: 小=retrieval-miss(recall@5 0.500)、大=reader-miss(5)。**chunk size = retrieval不足↔reader希釈 のトレードオフノブ**と実証。
   - **LB が出たら**: 3 本の Public/Private を B1 表に転記し、val↔LB 順位整合を確認（Cycle02系で初の LB）。
 - **次 = 03_02「測定の地固め」**（advisor 指摘で再定義）: val=40 の SE ~±0.06 は以降 ablation の期待Δ(±0.01-0.03)より大きく**そのままでは全部結論不能**。よって 03_02 で **①val 5-fold(val=200)化 ②context 予算引き上げ(max_len 1024等) ③その予算で chunk 再比較(token256 vs paragraph で 03_01 の交絡を閉じる)** を同梱。
-  - その後 03_03+ で top-k(E1) / embedder gte-small(C1) / reranker(D1) を**5-fold 上で**測る。chunk 暫定既定=token256。
+  その後は下記の順。chunk 暫定既定=token256。
+- **Cycle 03 RAG ablation 実行順（精度向上の順・確定版。詳細 `knowledge/03/cycle03_2`）**:
+  1. ✅ 03_01 chunk size（B1・暫定）
+  2. 🔵 **03_02 測定の地固め**（5-fold + 予算↑ + chunk再比較）← 次・最重要（noise を期待Δ未満へ）
+  3. ⬜ 03_03 top-k（E1）← 予算↑後に意味/安い
+  4. ⬜ 03_04 embedder（C1 TF-IDF→gte-small）← 効果最大・要Dataset
+  5. ⬜ 03_05 reranker（D1 bge-reranker-v2-m3）← reader-miss緩和・要Dataset
+  6. ⬜ 03_06+ hybrid(C3)/overlap(B2)/query(C4)/corpus(F1)← 余力・誤答4分類(A3)次第
+  - 全て reader=m2 単独・1変更1実験。03_03 以降は 5-fold 上で測る。
 - **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。
 
 ### これまでの確定結果
