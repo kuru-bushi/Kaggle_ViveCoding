@@ -70,6 +70,32 @@
 | **token256（中）** | **0.9375** | 0.825 | 0 | 4 | 最良バランス |
 | paragraph（大）| 0.9042 | 0.825 | 0 | **5** | 読めない（希釈）|
 
+## 使用したデータベース / データセット（Kaggle、internet OFF でマウント）
+
+| 役割 | Kaggle ref | 規模 / 中身 |
+|---|---|---|
+| **検索 DB（retrieval コーパス）** | `mbanaei/all-paraphs-parsed-expanded` | **2,101,279 段落**（列: title / section / text）。Wikipedia 由来の段落集。TF-IDF の検索対象 |
+| reader 重み | `nags98/openassistantreward-model-deberta-v3-large-v2` | DeBERTa-v3-large（435M, m2）。Cycle 01 最良 single |
+| コンペデータ | `kaggle-llm-science-exam` | 公式 train 200 / test。train を 80/20（val=40, SEED=42）|
+
+## データセット別の最適 chunk size（本サイクルの結論）
+
+> 「検索 DB を**どの粒度で chunk 化するのが最適か**」を val MAP@3 / recall で決めた表。**DB ごとに最適粒度は変わりうる**ので、コーパスを増やしたら（例: Wikipedia-20230801）行を追加して再測定する。
+
+| 検索 DB | 最適 chunk | val MAP@3 | 根拠 |
+|---|---|---|---|
+| **`mbanaei/all-paraphs-parsed-expanded`** | **token256（~256token / ~200word, overlap なし）** | **0.9375** | sentence(過分割) 0.9208 / paragraph(無分割) 0.9042 を上回る。recall@5 0.825・retrieval-miss 0・reader-miss も最小級 |
+
+- このコーパスは**元々が段落単位**。それを **~256token に再分割**するのが最良で、**それ以上小さく（文単位）すると retrieval が壊れ**、**そのまま（段落）だと reader が希釈**される。
+- 採用: 以降の Cycle 03 ablation は **chunk = token256 を既定**にする。
+
+## Cycle 03 まとめ（現時点）
+
+1. **Step 0**: RAG の純効果 = **+0.1167**（max_len 統制, closed-book 0.7875 → open-book 0.9042）。長文化はほぼ無効、RAG が主因。
+2. **B1 chunk size**: 最適 = **token256（中粒度）val 0.9375**。U 字（小=引けない / 大=読めない）。
+3. 使用 DB は `all-paraphs-parsed-expanded`（2.1M 段落）の 1 本。reader は m2 単独に固定（RAG の効果を clean に測るため）。
+4. LB は 3 本とも採点待ち（val↔LB 整合は後日）。
+
 ## 次の ablation（`knowledge/03/cycle03_2_rag_ablation_list.md` 順）
 
 - [ ] P0: retrieval recall@k 計測（s0-on の TF-IDF が正解段落を top-k に拾えているか）
