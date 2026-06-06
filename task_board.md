@@ -19,7 +19,11 @@
   - **🏆 最良 = token256 / max_len 1024 = Public 0.847 / Private 0.863**（closed-book比 +0.165/+0.149）。
   - **方法論の学び（重要）**: ±0.01〜0.02 の小効果は **val（公式40 ノイズ大・g-ronimo off-distribution）では決まらず LB が最終審**。g-ronimo は embedder/corpus（被覆 floor を動かす）にのみ信頼。retrieval-miss 44%。
   - ⚠️ **03_01(chunk@512) の LB は採点されず（空欄のまま）→ 取得不可**。03_02 の3本は正常採点。
-- **次 = 03_03 top-k(E1)**: chunk=token256・max_len は反復512/最終1024。⚠️ **val は top-k 小効果を解像できない公算大**（max_len で実証）→ **公式40 で当たり付け→最終候補のみ LB 判定**、submit枠(5/日)を温存。g-ronimo は鈍い。
+- **次 = RAG パラメータ最適化（計画書 `knowledge/03/cycle03_6_rag_param_optimization.md` 確定 2026-06-06）**:
+  - **進め方 = LBアンカー方式 + 毎回 submit**（val でふるい→LB で決定。g-ronimo は 03_03 で LB 較正するまで自動操縦させない）。GraphRAG は **Cycle03 skip・Cycle04 で検討**。
+  - **順**: 03_03 embedder(C1) → 03_04 reranker(D1) → 03_05 hybrid(C3) → 03_06 top-k(E1) → 03_07 corpus(F1, 効果見込めれば) → 最終 1024 で1本 LB。
+  - **03_03 embedder から着手**: TF-IDF基準 / gte-small / e5-base / bge-base。dense は **FAISS index を1回構築→dataset/kernel output 化→再利用**の二段構え。embedder で g-ronimo の LB 的中を較正する。
+  - 固定: reader=m2・学習は公式160のみ・chunk=token256・反復 max_len 512/最終 1024。
 - **03_01**: val token256 0.9375 等（3本 submit済 53214323/29/53215723）。
 - **Cycle 03 RAG ablation 実行順（`knowledge/03/cycle03_2` 確定版）**:
   1. ✅ 03_01 chunk size（B1・暫定 token256）
@@ -62,7 +66,7 @@
 | **01** | **Retrieval + Models + Ensemble** (dataset は元 wiki dump 利用) | days 7th place 派生：90-word chunk + FAISS + e5-base/gte-base + DeBERTa v3 large + TTA + mean+max | 0.80-0.85 (フル) / 0.70+ (簡略) |
 | **02** | **RAG 投入 + 記事構成 ensemble** | TF-IDF retrieval を 3 DeBERTa(m1/m2/m3) に注入。**val 0.7958→0.9333 (+0.137) を確認（LB は未取得）**。詳細 `report/02_score_report.md` | 達成（val） |
 | **03 🟢進行中** | **reader 単純化 + RAG 徹底評価** | reader を **m2 単独に固定**。RAG を系統 ablation で最良 retrieval 確定 + 初の LB 取得。**Step 0（純RAG効果）の s0-off 実行中で中断**。詳細 `knowledge/03/cycle03_1_plan.md` | RAG 純効果の定量化 |
-| **04** | **データ拡張** | @radek1 6.5k / cdeotte MMLU / synthetic by Claude Opus 4.7 等で train データ増強 | +0.02-0.04 |
+| **04** | **データ拡張 + GraphRAG 検討** | @radek1 6.5k / cdeotte MMLU / synthetic by Claude Opus 4.7 等で train データ増強。**GraphRAG 導入検討（Cycle03 から繰越・ユーザー指示 2026-06-06）** | +0.02-0.04 |
 | **05** | **2026 視点での近代化** | ModernBERT 8K 長 context、bge-reranker-v2-m3、Qwen 3 8B (unsloth LoRA) を比較 | 検討 |
 
 > 各 Cycle 完了時に `report/NN_score_report.md` を更新し、本ボードの「Done」へ移動。
