@@ -9,24 +9,26 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 進行中 — B1 chunk ablation 完了（3 本 submit 済・LB 採点待ち, 2026-05-31）**
+**Cycle 03 — 03_02 完了。LB が val を覆した（2026-06-06）。次=03_03 top-k**
 
 ### ⏭️ 再開したらまずこれ（次の一手）
 
-- **03_01 = chunk ablation 実施**（= B1）: val token256 0.9375 / sentence 0.9208 / paragraph 0.9042。3 本 submit 済（53214323/53214329/53215723, LB 待ち）。レポート → **`report/03/03_01_chunk_size.md`**（新フォルダ構成）。
-  - ⚠️ **最適 chunk は未確定**: 確かなのは「過分割(sentence)が retrieval を壊す」まで。中 vs 大は val=40 ノイズ・context 予算交絡・proxy recall・LB 不在で未確定。確定には 5-fold/予算交絡除去/真recall/LB が要る（03_01 §参照）。暫定既定 = token256。
-  - 機序: 小=retrieval-miss(recall@5 0.500)、大=reader-miss(5)。**chunk size = retrieval不足↔reader希釈 のトレードオフノブ**と実証。
-  - **LB が出たら**: 3 本の Public/Private を B1 表に転記し、val↔LB 順位整合を確認（Cycle02系で初の LB）。
-- **次 = 03_02「測定の地固め」**（advisor 指摘で再定義）: val=40 の SE ~±0.06 は以降 ablation の期待Δ(±0.01-0.03)より大きく**そのままでは全部結論不能**。よって 03_02 で **①val 5-fold(val=200)化 ②context 予算引き上げ(max_len 1024等) ③その予算で chunk 再比較(token256 vs paragraph で 03_01 の交絡を閉じる)** を同梱。
-  その後は下記の順。chunk 暫定既定=token256。
-- **Cycle 03 RAG ablation 実行順（精度向上の順・確定版。詳細 `knowledge/03/cycle03_2`）**:
-  1. ✅ 03_01 chunk size（B1・暫定）
-  2. 🔵 **03_02 測定の地固め**（5-fold + 予算↑ + chunk再比較）← 次・最重要（noise を期待Δ未満へ）
-  3. ⬜ 03_03 top-k（E1）← 予算↑後に意味/安い
+- **✅ 03_02 完了（測定地固め+max_len+chunk再比較）**: 詳細 `report/03/03_02_measurement_and_maxlen.md` / push記録 `knowledge/03/cycle03_5_0302_run.md`。
+  - **二重val ハーネス構築**: 公式40(gold) + g-ronimo大val 5389(SE±0.005, `kunihiro1997/llm-sci-exam-gronimo-bigval`)。**03_03 以降も使い回す**（学習は公式160のみ・g-ronimo eval専用）。
+  - **🚨 LB(全3本着地)が val を覆した**: **max_len 1024 > 512**（Public 0.847 vs 0.829=+0.018 / Private +0.011, Public/Private一致）。**だが val は両方 −0.004/−0.008 で見落とした** → 「512維持」撤回・**最終は max_len 1024**（反復は512で時短）。**chunk: token256 > paragraph も LB 確認**（+0.009）→ **token256 確定**。
+  - **🏆 最良 = token256 / max_len 1024 = Public 0.847 / Private 0.863**（closed-book比 +0.165/+0.149）。
+  - **方法論の学び（重要）**: ±0.01〜0.02 の小効果は **val（公式40 ノイズ大・g-ronimo off-distribution）では決まらず LB が最終審**。g-ronimo は embedder/corpus（被覆 floor を動かす）にのみ信頼。retrieval-miss 44%。
+  - ⚠️ **03_01(chunk@512) の LB は採点されず（空欄のまま）→ 取得不可**。03_02 の3本は正常採点。
+- **次 = 03_03 top-k(E1)**: chunk=token256・max_len は反復512/最終1024。⚠️ **val は top-k 小効果を解像できない公算大**（max_len で実証）→ **公式40 で当たり付け→最終候補のみ LB 判定**、submit枠(5/日)を温存。g-ronimo は鈍い。
+- **03_01**: val token256 0.9375 等（3本 submit済 53214323/29/53215723）。
+- **Cycle 03 RAG ablation 実行順（`knowledge/03/cycle03_2` 確定版）**:
+  1. ✅ 03_01 chunk size（B1・暫定 token256）
+  2. ✅ **03_02 測定地固め + max_len(E2 無効) + chunk再比較（token256優位は確証なし）**
+  3. 🔵 03_03 top-k（E1）← 次・top-k削減方向
   4. ⬜ 03_04 embedder（C1 TF-IDF→gte-small）← 効果最大・要Dataset
   5. ⬜ 03_05 reranker（D1 bge-reranker-v2-m3）← reader-miss緩和・要Dataset
   6. ⬜ 03_06+ hybrid(C3)/overlap(B2)/query(C4)/corpus(F1)← 余力・誤答4分類(A3)次第
-  - 全て reader=m2 単独・1変更1実験。03_03 以降は 5-fold 上で測る。
+  - 全て reader=m2 単独・1変更1実験。**03_02 で作る二重val ハーネスを 03_03 以降も使い回す**（学習は公式160のみ・g-ronimo は eval 専用）。
 - **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。
 
 ### これまでの確定結果
@@ -158,6 +160,7 @@
 
 ## 📝 メモ (現サイクル特有の留意)
 
+- **参照ドキュメント追加 (2026-06-01)**: `knowledge/13_rag_vs_graphrag_decision_guide.md`（RAG vs Graph RAG の判断基準・Anthropic はフローチャート未公開を明記・本タスクは素の RAG が正解）/ `knowledge/14_llm_model_selection_and_our_reader.md`（LLM/MCQ reader 選定基準＋現 reader の課題と改善）。retrieval/モデル選定で迷ったら参照。
 - **Cycle 01 から dataset 改良 (cirrussearch 切替) は除外** (2026-05-27 ユーザー指示)。Cycle 01 はあくまで days 手法のうち retrieval / models / ensemble に集中。
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式

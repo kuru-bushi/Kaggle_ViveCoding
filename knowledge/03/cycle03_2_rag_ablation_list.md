@@ -141,19 +141,21 @@
 ## 精度を上げるための実行順（03_NN マッピング・確定版）
 
 > 原則: **①測定器を先に整える（noise を期待Δ未満に）→ ②安い reader 側 → ③効果サイズ大の retrieval 本体 → ④余力**。これは「やる順」で、各項目の重要度自体は §0 を見る。
-> 背景: val=40 の SE は **~±0.06**（per-question std 0.4/√40）で、以降 ablation の期待Δ(top-k ±0.01-0.02 / context長・reranker ±0.01-0.03)より**大きい**。**先に 5-fold で noise を潰さないと、後続は全部「ノイズ内で結論不能」になる**（03_01 で実証＝chunk 3者が SE 未満で区別不能だった）。
+> 背景（数値補正 2026-06-01）: 当初「val=40 SE~±0.06（per-question std 0.4）」としていたが、**std≈0.4 は MAP@3 が [0,1] 有界・平均0.9 では数学的に不可能**（max std≈0.3）。03_01 の `analysis_*.csv` から計算した**真の std は 0.17〜0.27 → 公式 val=40 の実 SE は ±0.027〜0.04**（想定の約半分）。それでも chunk gap 0.033 は SE_diff≈0.05 未満＝**やはり区別不能**なので「先に noise を潰す」結論は不変。
+> **測定方法の決定（ユーザー 2026-06-01）**: 5-fold（公式200・5×GPU）ではなく、**単一train + 二重val のハイブリッド**を採用 — 公式 val=40（gold分布アンカー, ±0.027）+ **g-ronimo 大val 5389（一般Wikipedia, SE~±0.003, 高解像ランキング）**。g-ronimo で相対順位→公式40で方向確認→最終のみLB。GPU 1×/config（5-foldの5×を回避）。
 
 | 順 | 実験 | 変える param（§記号）| 状態 | なぜこの順か |
 |---|---|---|---|---|
 | **03_01** | chunk size | B1（sentence/256token/paragraph）| ✅ 実施・**暫定**（`report/03/03_01`）| 検索単位の当たりを掴む。最適は未確定 |
-| **03_02** | **測定の地固め** | **val 5-fold(=200) + context 予算↑(max_len 1024等) + chunk 再比較(token256 vs paragraph)** | 🔵 **次** | **SE ~±0.06→~±0.028。これ無しに以降は結論不能**。03_01 の予算交絡もここで閉じる（最重要・前提）|
-| 03_03 | top-k 注入数 | E1（k=3/5/10/20）| ⬜ | 予算を上げて初めて意味を持つ。安い・reader 側 |
+| **03_02** | **測定地固め + max_len(E2) + chunk再比較(B1決着)** | **二重val化(公式40+g-ronimo大val) ＋ E2(max_len 512↔1024) ＋ token256 vs paragraph を予算↑で再走** | 🔵 **次（詰め込み版・ユーザー指示で3つ同梱）**| 測定器を強化しつつ、その上で max_len と chunk 交絡を同時に閉じる。基盤は独立サイクルにせず 03_02 に内包 |
+| 03_03 | top-k 注入数 | E1（k=3/5/10/20）| ⬜ | reader 側で安い。※±0.01-0.02 は g-ronimo 大val(±0.003)でこそ解像可 |
 | 03_04 | embedder | C1（TF-IDF→gte-small）| ⬜ | **効果サイズ最大(±0.03)**・recall 底上げ。要 gte-small Dataset |
 | 03_05 | reranker | D1（bge-reranker-v2-m3, top-50→上位）| ⬜ | reader-miss を「最良 chunk を先頭」で直接緩和。要 reranker Dataset |
 | 03_06+ | hybrid / overlap / query / corpus | C3 / B2 / C4 / F1 | ⬜ | 余力。**A3 誤答4分類**の示唆（retrieval-miss か reader-miss か）で優先決定 |
 
-- すべて **reader=m2 単独固定・1 変更 1 実験**。**03_03 以降は 5-fold 上で**測る。
-- A2(recall@k) と A3(誤答4分類) は各 run の出力に同梱済（chunk run の評価系を流用）→ 専用 run は不要、各実験で同時取得。
+- すべて **reader=m2 単独固定・1 変更 1 実験**。**03_02 で作る二重 val ハーネスを 03_03 以降も使い回す**（reader 学習は公式160のみ・g-ronimo は eval 専用）。
+- A2(recall@k) と A3(誤答4分類) は各 run の出力に同梱済（評価系を流用）→ 専用 run は不要、各実験で同時取得。
+- **実行ポリシー（CLAUDE.md §3-bis）**: 学習・推論は 100% Kaggle T4（push 先）。ローカル GPU 学習禁止、ローカルは数秒ドライラン（py_compile / 出力列チェック）のみ。結果は Kaggle Notebook ログ + `analysis_*.csv` から取る。
 
 > 各 ablation の結果（val Δ・recall・所見）は `report/03/03_NN_*.md` に 1 実験 1 ファイルで記録。「効かなかった」も必ず残す（`knowledge/search/04` §7.2）。
 

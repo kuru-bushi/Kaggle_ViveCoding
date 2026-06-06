@@ -53,7 +53,7 @@
 | **token256（中）** | 03-chunk-token256 | 2.35M | **0.9375** | 0.875 | 1.000 | 0.938 | **0.825** | 0.900 | **0** | PENDING (53214329) | — |
 | paragraph（最大・現状相当）| 03-chunk-paragraph2 | 2.10M | 0.9042 | 0.875 | 0.950 | 0.917 | 0.825 | **0.925** | 0 | PENDING (53215723) | — |
 
-> 実行状況（2026-05-31）: **3 本とも COMPLETE・submit 済**（sentence 53214323 / token256 53214329 / paragraph 53215723、LB 採点 PENDING）。paragraph は旧 id が `Notebook not found` 焼き付き → 新 id `03-chunk-paragraph2` で再 push して取得。
+> 実行状況（2026-06-02 更新）: **3 本とも COMPLETE・submit 済**（sentence 53214323 / token256 53214329 / paragraph 53215723）。⚠️ **LB は COMPLETE でありながら Public/Private が空欄のまま丸一日経過＝採点されず（遅延ではない。同条件の 03_02-a は2時間で採点、Cycle01 も採点済）→ 03_01 の chunk LB は取得不可扱い**。chunk の LB 判定は 03_02 の b(token256@1024)/c(paragraph@1024) に依存。paragraph は旧 id が `Notebook not found` 焼き付き → 新 id `03-chunk-paragraph2` で再 push して取得。
 > 読み筋: recall@k（retrieval 単体）→ val MAP@3（reader 込み）→ 誤答 4 分類。val=40 の SE ~±0.06（要 5-fold）/ recall は proxy（相対比較用）。
 
 ### 所見（⚠️ 暫定・val=40 ノイズ内・詳細は [`report/03/03_01`](03/03_01_chunk_size.md)）— 中粒度(token256)が最良「らしい」
@@ -91,12 +91,28 @@
 - **確定には何が要るか**（[`03/03_01`](03/03_01_chunk_size.md) §「何を試せば分かるか」）: ①val 5-fold 化でノイズ除去 ②context 予算交絡を外す(=03_02 と一体) ③真の gold-passage recall ④LB ⑤chunk 細格子+overlap ⑥複数コーパスで各々 sweep。
 - 暫定採用: 以降の ablation の既定 chunk は **token256**（最も妥当だが未確定）。
 
+## 03_02 — 測定地固め(二重val) + max_len(E2) + chunk再比較(B1決着)
+
+**目的**: ①val を二重化（公式40=gold分布 + g-ronimo大val 5389=SE±0.005の高解像ランキング）して測定器を強化し、その上で②max_len 512↔1024、③token256 vs paragraph を予算↑で再比較。詳細・全指標は [`report/03/03_02_measurement_and_maxlen.md`](03/03_02_measurement_and_maxlen.md)、push記録 [[../knowledge/03/cycle03_5_0302_run.md]]。
+
+| config | 公式val MAP@3 (SE) | g-ronimo MAP@3 (SE) | recall@5 公式/gr | wall | submit | Public | Private |
+|---|---|---|---|---|---|---|---|
+| token256 / 512 | **0.9625** (±0.021) | 0.5583 (±0.005) | 0.825 / 0.175 | 55分 | 53258101 | 0.829 | 0.851 |
+| **token256 / 1024** | 0.9583 (±0.024) | 0.5506 (±0.005) | 0.825 / 0.175 | 144分 | 53260673 | **0.847** | **0.863** |
+| paragraph / 1024 | 0.9083 (±0.041) | 0.5523 (±0.005) | 0.825 / 0.178 | 142分 | 53262284 | 0.838 | 0.854 |
+
+- **🚨 max_len 1024 > 512（LB 確定・val は見落とし）**: LB Public +0.018 / Private +0.011（Public/Private 一致）。だが val は公式−0.004 / g-ronimo−0.008 で「無効〜微減」＝**二重val が揃って小効果を見落とした**。→ 当初の「512 維持」を撤回、**最終構成は max_len 1024**（反復は 512 で時短）。
+- **chunk: token256 > paragraph（LB 確認）**: @1024 で Public/Private とも +0.009、公式40 の弱い示唆と一致・g-ronimo のタイは誤り → **token256 確定**。
+- **最良 = token256 / max_len 1024**: Public **0.847** / Private **0.863**（Cycle01 closed-book 比 **+0.165/+0.149**）。RAG が LB でも主因。val 0.96→Public 0.85 で val は約+0.11 楽観。
+- **方法論の学び**: ±0.01〜0.02 の小効果は val（公式40 もノイズ大、g-ronimo も off-distribution）では決められず **LB が最終審**。g-ronimo は embedder/corpus（被覆律速 floor を動かす）にのみ信頼。
+
 ## Cycle 03 まとめ（現時点）
 
 1. **Step 0**: RAG の純効果 = **+0.1167**（max_len 統制, closed-book 0.7875 → open-book 0.9042）。長文化はほぼ無効、RAG が主因。
-2. **B1 chunk size**: 最適 = **token256（中粒度）val 0.9375**。U 字（小=引けない / 大=読めない）。
-3. 使用 DB は `all-paraphs-parsed-expanded`（2.1M 段落）の 1 本。reader は m2 単独に固定（RAG の効果を clean に測るため）。
-4. LB は 3 本とも採点待ち（val↔LB 整合は後日）。
+2. **chunk = token256 確定**（LB で token256 > paragraph 確認、+0.009 Public/Private 一致。過分割 sentence は retrieval を壊す）。
+3. **max_len = 最終 1024**（**LB で 1024 > 512 確認**、+0.018/+0.011。**val は両方見落とした**＝小効果は LB 主審）。反復は 512 で時短。
+4. **最良構成 = token256 / max_len 1024 = Public 0.847 / Private 0.863**（closed-book 比 +0.165/+0.149）。Cycle02/03 系で LB 取得済、RAG が LB でも主因と確認。
+5. **二重 val ハーネス構築**（03_03 以降使い回す）。**学び: ±0.01〜0.02 は val で決まらず LB が要る・g-ronimo は off-distribution で embedder/corpus 専用**。
 
 ## 次の ablation（`knowledge/03/cycle03_2_rag_ablation_list.md` 順）
 
