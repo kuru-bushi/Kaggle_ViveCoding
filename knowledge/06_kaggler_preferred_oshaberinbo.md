@@ -2,9 +2,13 @@
 
 ## 概要
 
-Sparse + Dense retrieval × 段階的推論（簡単→Mistral 7B、難問→Llama 2 70B）。
+- 「hybrid retrieval + 難易度別カスケード」型。Sparse + Dense × 段階推論（簡単→Mistral 7B / 難問→Llama 2 70B）で 5 位
+- cascade は効くが複雑性とのトレードオフがある（本プロジェクト Cycle02 で cascade は最下位だった件と照合せよ）
+- 流れ: アーキテクチャ → 主要テクニック → スコア → 批評（複雑性のトレードオフ・現代的代替）
 
 ## アーキテクチャ
+
+質問+選択肢を hybrid retrieval（BM25 + dense）で context 化し、まず Mistral 7B で即答、自信が無い設問のみ Llama 2 70B に回す難易度別カスケードで Top-3 を出す全体像を示す。
 
 ```mermaid
 flowchart LR
@@ -27,6 +31,8 @@ flowchart LR
 
 ## 主要テクニック
 
+hybrid retrieval で精度の高い context を作り、難易度別の 3-stage cascade で計算コストを抑えつつ難問だけ 70B に集中させる、が技術の核。70B を T4×2 に載せるための量子化・attention 最適化が前提になる。
+
 - **Pyserini BM25 + dense embedding** の sparse/dense hybrid
 - **3-stage 推論 cascade**:
   - 簡単な設問は Mistral 7B で即答
@@ -37,14 +43,20 @@ flowchart LR
 
 ## 使用モデル / データ
 
+retriever は sparse(BM25) と dense(embedding) の 2 系統、scorer は容量の異なる 2 つの LM（7B/70B）を難易度で使い分ける構成。
+
 - Retriever: Pyserini (BM25) + dense embedding (詳細モデル名は writeup 参照)
 - Scorer: Mistral 7B (QLoRA) + Llama 2 70B (QLoRA, non-instruct base)
 
 ## スコア
 
+cascade + hybrid retrieval の構成で Private LB 上位（5 位）に到達した。
+
 - Private LB: 0.92+ 帯（5 位）
 
 ## 独自の工夫
+
+他解法との差分は、cascade の stage 境界を明確に切ったことと、instruct でない base モデルを選んだ判断にある。
 
 1. **3-stage cascade** — podpall に類似だが、stage 境界が明確
 2. **non-instruction base** を選ぶ判断 — instruct fine-tune は MCQ にとってノイズになり得る
@@ -52,9 +64,13 @@ flowchart LR
 
 ## 参考リンク
 
+一次情報（writeup 本文）の所在。詳細モデル名や cascade 境界の閾値はここを参照。
+
 - [Preferred おしゃべりんぼう 5th place writeup (Kaggle Discussion)](https://www.kaggle.com/competitions/kaggle-llm-science-exam/discussion)
 
 ## 2026 年視点での批評
+
+cascade と base モデル fine-tune の思想は 2026 でも有効だが、構成の複雑性（カスケード判定・70B 押し込み）は当時の制約由来で、現代は別手段で簡素化できる。本プロジェクト Cycle02 で cascade が最下位だった件は、この複雑性のトレードオフ（判定ロジックが弱いと逆効果）を示す照合点になる。
 
 - ✅ **今でも有効**: Cascade routing と「base モデルを fine-tune」戦略は 2026 でも有効。xFormers は Flash Attention 3 に置き換わり、QLoRA は unsloth 経由で 5x 高速化。
 - ⚠️ **当時の制約**: Llama 2 70B / Mistral 7B は基準モデルとして古い。4bit QLoRA は精度劣化が無視できなかった。

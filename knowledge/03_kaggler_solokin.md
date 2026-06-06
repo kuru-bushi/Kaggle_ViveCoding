@@ -2,9 +2,13 @@
 
 ## 概要
 
-ソロ参戦。古典的 BM25 と DeBERTa reranker、そして Mistral との multi-class 分類アンサンブルで 2 位。
+- ソロ参戦。古典的 BM25 + DeBERTa reranker + Mistral の multi-class 分類アンサンブルで 2 位
+- 巨大 LLM に頼らない軽量寄り構成でも上位に届く（設計の素直さが勝因）
+- 流れ: アーキテクチャ → 各テクニックの寄与 → 2026 視点の置き換え
 
 ## アーキテクチャ
+
+retrieve（BM25）→ rerank（DeBERTa）→ scoring（DeBERTa + Mistral の 5-way 分類）→ XGBRanker でブレンドの直列パイプライン。各段が役割を分担し、最後に Top-3 を出力する。
 
 ```mermaid
 flowchart LR
@@ -24,6 +28,8 @@ flowchart LR
 
 ## 主要テクニック
 
+勝因は単一の派手な技ではなく、retrieval・rerank・scoring・blending の各段を地道に磨いた積み重ね。以下が寄与の大きい要素。
+
 - **Wikipedia sentence-level chunking** + overlap: 細かい単位で index、recall を底上げ
 - **Apache Lucene の BM-25** をフルパワーで利用（pyserini ではなく Lucene 直）
 - **DeBERTa v3 reranker** で retrieve 結果を semantic で再順位付け
@@ -33,6 +39,8 @@ flowchart LR
 
 ## 使用モデル / データ
 
+使ったモデルは reranker・scorer・mixer の 3 役で、いずれも当時としては中量級。巨大 LLM は使っていない。
+
 - Reranker: DeBERTa v3 (large 推定)
 - Scorer: DeBERTa v3 (multi-class head) + Mistral 7B (multi-class head)
 - Mixer: XGBRanker
@@ -40,9 +48,13 @@ flowchart LR
 
 ## スコア
 
+軽量寄り構成ながら Private LB 上位（2 位）に達した、が要点。
+
 - Private LB: 0.93+ 帯（2 位）
 
 ## 独自の工夫
+
+他解法と差を生んだ設計判断は次の 3 点。役割分離と学習済み blending が効いている。
 
 1. **古典 BM25 を侮らない** — Lucene を真面目にチューニングすれば dense と互角
 2. **Reranker と Scorer の役割分離** — 役目が違うモデルを直列に重ねる
@@ -50,9 +62,13 @@ flowchart LR
 
 ## 参考リンク
 
+一次情報は下記 writeup（要 Kaggle ログイン）。
+
 - [2nd place writeup (Kaggle Discussion)](https://www.kaggle.com/competitions/kaggle-llm-science-exam/discussion) （要 Kaggle ログイン）
 
 ## 2026 年視点での批評
+
+設計思想（hybrid retrieval + 役割分離）は 2026 でも有効だが、個々のモデルは現代版に置き換えるべき、が結論。
 
 - ✅ **今でも有効**: 「sparse + dense + rerank」の hybrid retrieval は 2026 でも最強パターン。Lucene/OpenSearch も生き残っている。
 - ⚠️ **当時の制約**: Mistral 7B は基準モデルとしては古い。XGBRanker mixing は学習データが少ないと過学習する。

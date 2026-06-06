@@ -1,6 +1,14 @@
 # 08. 2026 年 AI 視点での総合批評 — もし今これを解くなら
 
+## 概要
+
+- 2023 年の道具立て（Llama 2 70B / DeBERTa 512 / BGE 等）は 2026 年版（DeepSeek V3 / ModernBERT 8K / bge-reranker-v2-m3 等）で置換できる
+- いま解くなら別の最適解になる — 各要素を 2023→2026 で対応づけ「いま何を選ぶか」を示す
+- 流れ: 道具対応表 → offline 制約あり/なしで推奨構成 → 旧手法の延命可否 → 本プロジェクトへの応用
+
 ## 2023 年当時の前提と 2026 年の現実
+
+2023 年（コンペ時）と 2026 年で各構成要素がどう置き換わったかを対応づける。最強 LLM・context 長・embedding・reranker・fine-tune・推論最適化のいずれも 2026 年版の後継が存在する。
 
 | 要素 | 2023 年 (コンペ時) | 2026 年 |
 |---|---|---|
@@ -15,6 +23,8 @@
 | Reasoning | CoT prompting | o3 / Claude Opus 4 reasoning / DeepSeek R1 V2 など専用モード |
 
 ## 2026 年なら採るアプローチ（推奨度順）
+
+Kaggle の offline 制約（T4×2・9h・internet OFF）が残るか否かで最適解が分かれる。制約ありなら小モデル + 強い retrieval（Tier 1）、制約なしなら frontier LLM の zero-shot（Tier 2）が現実的で、当時の上位手法のどれが今も延命するかも整理する（Tier 3）。
 
 ### Tier 1: もし Kaggle Notebook 制限 (offline, T4×2, 9h) が同じなら
 
@@ -91,6 +101,8 @@ API コスト概算: 4,000 設問 × ~2000 tokens in + 50 tokens out × Claude O
 
 ## 本プロジェクトでの応用方針
 
+上の対応表と推奨構成を、本リポジトリの Cycle ロードマップに落とし込む。単純な baseline から段階的に 2026 年の道具（RAG → ModernBERT → Qwen 3 → frontier API）を積み上げる順で進める。
+
 1. **Cycle 01**: TF-IDF only（パイプライン確立、CV ロジック検証）
 2. **Cycle 02**: Wikipedia RAG (BM25 + dense BGE-M3) を導入
 3. **Cycle 03**: ModernBERT-large (8K) で MCQ head ファインチューン
@@ -98,6 +110,8 @@ API コスト概算: 4,000 設問 × ~2000 tokens in + 50 tokens out × Claude O
 5. **Cycle 05+**: Claude Opus 4.7 API zero-shot を比較対象として実行（Late Submission のため API 利用可）
 
 ## まとめ: 2026 年からのメッセージ
+
+道具は更新されても勝ちパターンの構造は変わらない、という結論を述べる。巨大モデル盲信より「retrieval × 良い小モデル × データ生成」が依然有効で、ただし frontier LLM の zero-shot は無視できない比較軸になった点を添える。
 
 > 「**Retrieval 品質 × 良い小モデル × データ生成パイプライン**」が依然として勝ちパターン。
 > 巨大モデル盲信ではなく、**タスク特化型小モデル + 強い context** の方が運用コストも精度も上回る。

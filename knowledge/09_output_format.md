@@ -2,6 +2,13 @@
 
 > 上位 Kaggler のノートブック・GitHub の構成、Discussion での記述スタイルを参考に、本プロジェクト独自の規約として定義。
 
+## 概要
+
+- EDA / score report / 学習スクリプト / task_board / session の**ファイル名と必須セクション構成を統一**する（後日の再現・読み返し用）
+- score report は MAP@3 を **CV / Public LB / Private LB の 3 列**で並べる
+- 1 サイクル = 1 セット（EDA + score_report）で完結し、過去サイクルを上書きしない
+- 学習スクリプトは CV を stdout に出し、`submission.csv` をプロジェクトルートに保存する（`scripts/submit.py` が拾う）
+
 ## 設計思想
 
 - **再現性**: 後日同じ実験を回したとき、同じスコアが出る情報を全部残す

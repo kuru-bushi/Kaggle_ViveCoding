@@ -55,6 +55,8 @@
 
 ## 3. 本プロジェクトの reader の課題（手元の実数に基づく）
 
+> 現 reader（DeBERTa-v3-large MCQ）の弱点は 4 つ（RAG 全面依存・context 長 512・tokenizer の数値/記号取りこぼし・val=40 の分散）。いずれも「reader を替えれば直る」のではなく retrieval 側 or 測定側の問題で、§4 の打ち手はそこを突く。
+
 ### 課題 A: parametric knowledge が薄く、RAG context に全面依存
 - **実数**: closed-book の plain m1 ≈ **0.40**、RAG context を入れると ≈ **0.85**（[[../task_board]] / Cycle02 学び）。Step 0 の純 RAG 効果 = **+0.1167**（max_len 512 統制, [[03/cycle03_2_rag_ablation_list]] A1）。
 - **意味**: encoder 自身は科学知識をほとんど“覚えていない”。**context の質がそのまま天井**。→ モデルを替えるより **retrieval recall@k（A2）を上げる方が ROI が高い**局面。

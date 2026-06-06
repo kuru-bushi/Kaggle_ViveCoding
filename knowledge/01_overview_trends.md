@@ -1,8 +1,16 @@
 # 01. 全体傾向 — Kaggle "LLM Science Exam" 上位陣の共通パターン
 
+## 概要
+
+- 上位陣はほぼ全員が同じ勝ち筋 **RAG × DeBERTa/LLM × Ensemble** を共有している
+- その共通パターンが、本プロジェクトの踏むべきパイプラインの骨格になる
+- 流れ: 共通形 (§1) → 採用率で要素分解 (§2) → 落とし穴 (§3)・メタ洞察 (§4) → Cycle 計画 (§5)
+
 > 出典: [Hippocampus's Garden — Kaggle Competition Report: LLM Science Exam](https://hippocampus-garden.com/kaggle_llm/) を主軸に、複数の公開 GitHub solution / Discussion を統合。
 
 ## 1. 勝ち筋 = "RAG × DeBERTa or LLM × Ensemble"
+
+上位解法を貫く単一パイプラインをまず図示する。以降の §2–§4 はこの骨格を要素分解・補足したものとして読める。
 
 上位陣は **ほぼ全員** が以下のパイプライン:
 
@@ -25,6 +33,8 @@ flowchart LR
 
 ## 2. 採用された主要技術 (頻度順、推定)
 
+§1 の骨格を構成要素に分解し、各要素がどれだけ広く採用されたかを採用率で示す。Wikipedia RAG が事実上 100% で土台となり、その上に DeBERTa MCQ / hybrid retrieval / LLM FT / Ensemble が積まれる。
+
 | 技術 | 採用率 | 補足 |
 |---|---|---|
 | **Wikipedia をコーパスとした RAG** | ~100% (上位 20+) | 設問が Wiki ベースで生成されているため、強い retrieval が決定的 |
@@ -40,12 +50,16 @@ flowchart LR
 
 ## 3. 共通の落とし穴
 
+骨格を組んでも上位陣が共通して踏んだ罠を列挙する。CV-LB ギャップ・9h 制限・MAP@3 の順序依存・rare topic 漏れは、どれも「実装は通るがスコアが伸びない/崩れる」型の失敗である。
+
 - **CV と LB のギャップ**: 自前生成データの分布バイアスで CV が過大になりやすい。MMLU などドメイン外で検証する工夫が必要。
 - **Notebook 9h 制限**: 70B を素直に動かすと OOM か timeout。`past_key_values` キャッシュ、xFormers attention 等の最適化が不可欠。
 - **Top-3 順序**: MAP@3 は順序依存。確信度の高いものを 1 位に置かないと最大 -0.667 損する。
 - **Wiki 検索の rare topic 漏れ**: ニッチな科学トピックに rare entity が含まれると BM25 だけだと拾えない → dense 必須。
 
 ## 4. メタゲーム的洞察
+
+個別技術より一段上の「どこに労力を割けば勝てるか」を観察→含意の形で整理する。結論はデータ生成パイプラインと retrieval 再現性が効き、モデルサイズの大小は勝敗を直接決めない、という方向に収束する。
 
 | 観察 | 含意 |
 |---|---|
@@ -55,6 +69,8 @@ flowchart LR
 | **0.92 がボーダー** (上位 100 ライン)、0.93+ がメダル | TF-IDF only ベースラインは 0.6〜0.7、RAG+DeBERTa で 0.85+ に届く |
 
 ## 5. 本プロジェクトの Cycle 計画 (現状)
+
+§1–§4 で抽出した共通パターンを、本プロジェクトが踏む具体的な Cycle 順に落とし込む。Retrieval/Model/Ensemble の骨格 (Cycle 01) を起点に、データ・モデル多様化・近代化へ一要素ずつ拡張する設計。
 
 1. **Cycle 01**: **days 7th place 解法のうち「Retrieval / Models / Ensemble」3 改良** を実装 (元 wiki dump 使用)。
    - 詳細: `knowledge/01/baseline_proposal.md`、ensemble: `knowledge/01/ensemble_methods.md`

@@ -1,5 +1,12 @@
 # 10. Kaggle CLI 認証手順 (永続ログイン)
 
+## 概要
+
+- `~/.kaggle/kaggle.json` を **0600 で永続化**し、以後 Kaggle CLI を毎回ログイン不要にする
+- 認証情報は `.env` 経由（`KAGGLE_USERNAME` / `KAGGLE_KEY`）で渡し、**コードへの直書きを避ける**
+- `.env` と `kaggle.json` は `.gitignore` 済で、絶対に commit しない
+- 初回の API トークン取得（Kaggle Settings）と Rules 承諾は手動で一度だけ必要
+
 ## 目的
 
 - Claude Code から `kaggle competitions download` / `kaggle competitions submit` を自動実行

@@ -1,5 +1,12 @@
 # 12. Web 記事の取得 — JS レンダリングが要るページは r.jina.ai を使う
 
+## 概要
+
+- JS 描画 + Bot/ログインガードのページ（Kaggle Discussion / Writeup 等）でも `r.jina.ai` Reader 経由で**本文 Markdown（表含む）を取得できる**
+- ログインも playwright も不要 — 第一手段にする（素の `WebFetch` / `curl` はタイトルしか返らず失敗する）
+- 公開ページのレンダリング補助に限る（認証必須の真にプライベートなページには使わない）
+- 取得後は必ず中身を検証する（`Title:` だけで本文が空のことがある）
+
 ## 結論（先に）
 
 Kaggle の Discussion / Writeup ページ（例: 上位解法 writeup）は **JS 描画 + ログイン/Bot ガード**のため、素の `WebFetch` / `curl` では本文が取れない（ページタイトルしか返らない）。
