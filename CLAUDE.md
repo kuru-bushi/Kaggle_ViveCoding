@@ -115,6 +115,20 @@ Code Competition の提出は **2 段階の別操作**。混同しない:
 - モデル/重みの DL は **必ず `scripts/prefetch_hf_model.py` 経由**（WSL2 の素 curl/wget は 1–4MB/s で遅く resume 無し。**単発 `curl`/`wget` での巨大 weight 取得・Windows `curl.exe` 経由は禁止**）。Kaggle データは `kaggle datasets download` / `kaggle competitions download`。
 - **具体的コマンド（`--repo/--dest/--workers`）・オプション・`HF_TOKEN` 設定は → [`scripts/README.md`](scripts/README.md) 「HF / モデル重みの事前 DL」節**（本体をそこに集約）。
 
+### 7. ドキュメント作成時の必須スタイル（report / knowledge / score_report / md 全般）
+
+レポート・知識文書・score report などの md を**書く／更新するたびに毎回守る**（読み手が迷子にならないため。2026-06-06 ユーザー指示）:
+
+1. **文書冒頭に「概要」を置く**: 本文に入る前に、**①何をした文書か ②なぜやったか ③結論（要点）**を数行で書く（＝結論ファースト。先に全体像とロジックの流れが分かるように）。長い実験レポートでは「最初に読む」節として独立させる。
+2. **各章（節）の頭に 1〜2 文の概要を置く**: その節で「何を・なぜ・結論は何か」を先に示してから表や詳細に入る（いきなり数値表を出さない）。
+3. **用語・単位・定義を明確にする**:
+   - 初出の専門用語・指標・データセット名は**定義**を書く（例: 「val」が複数あるなら各々の実体・問題数・分布を区別して明記）。
+   - 数値には**必ず単位／範囲**を添える（例: MAP@3 は無次元 0〜1・大きいほど良い、SE は同単位、wall は分、誤答分類は件数）。proxy 指標は「近似である」旨も書く。
+   - 長い文書では冒頭に**用語集（定義表）**を設けると良い。
+4. これに反する既存文書を見つけたら、編集ついでに概要・定義を補う。
+
+> 詳細フォーマット（EDA / score report の項目・学習曲線運用・R1–R5 規約）は [`report/README.md`](report/README.md) / [`knowledge/README.md`](knowledge/README.md) / [`docs/conventions.md`](docs/conventions.md) 側。本節は「どの md にも共通の最低限スタイル」を定める。
+
 ---
 
 ## フォルダ別ガイド（各フォルダの役割 ＋ いつ何を読む/書くか）
