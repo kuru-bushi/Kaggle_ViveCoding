@@ -39,6 +39,8 @@ from transformers import (AutoModelForMultipleChoice, AutoModelForSequenceClassi
 # ============================ CONFIG — THE ONLY LINES THAT DIFFER ============================
 RERANK = True          # False = pure TF-IDF baseline / True = TF-IDF top-POOL -> rerank -> top-k
 RERANK_POOL = 50       # how many TF-IDF candidates to re-score (30/50/100)
+RERANK_QUERY_MODE = "full"  # "full" = prompt+5options (1本目, recall@5 0.825->0.525 と悪化)
+                            # "prompt" = 質問のみ(cross-encoderを誤答選択肢で惑わせない狙い)
 # ============================================================================================
 
 CHUNK_MODE = "token256"
@@ -339,7 +341,14 @@ def main():
     del corpus_df; gc.collect()
 
     if RERANK:
-        pools = rerank_pools(queries, pools, rerank_dir)   # reorder by cross-encoder
+        if RERANK_QUERY_MODE == "prompt":
+            rerank_queries = ([str(r["prompt"]) for _, r in train.iterrows()]
+                              + [str(r["prompt"]) for _, r in test.iterrows()]
+                              + [str(r["prompt"]) for _, r in gronimo.iterrows()])
+        else:
+            rerank_queries = queries
+        print(f"  rerank query mode={RERANK_QUERY_MODE}; example: {rerank_queries[0][:120]!r}", flush=True)
+        pools = rerank_pools(rerank_queries, pools, rerank_dir)   # reorder by cross-encoder
     contexts = pools_to_context(pools, TOP_K)
 
     train = train.assign(context=contexts[:n_tr]); test = test.assign(context=contexts[n_tr:n_tr+n_te])
