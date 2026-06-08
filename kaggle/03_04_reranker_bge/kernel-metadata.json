@@ -1,0 +1,19 @@
+{
+  "id": "kunihiro1997/llm-science-exam-03-04-reranker-bge",
+  "title": "LLM Science Exam 03 04 reranker bge",
+  "code_file": "03_04_reranker_harness.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "nags98/openassistantreward-model-deberta-v3-large-v2",
+    "mbanaei/all-paraphs-parsed-expanded",
+    "kunihiro1997/llm-sci-exam-gronimo-bigval",
+    "ktgiahieu/bge-reranker-v2-m3"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}
