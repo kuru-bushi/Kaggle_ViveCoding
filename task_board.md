@@ -9,7 +9,9 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 — 03_03 embedder 実行中（WSL再起動の中断点, 2026-06-08）。次=embedder確定→03_04 reranker**
+**Cycle 03 — 03_03 完了(embedder=TF-IDF据置)。03_04 reranker 実行中（2026-06-08）**
+
+> 更新 2026-06-08: WSL再起動は中止。03_03 結論＝embedder は TF-IDF 据え置き（dense は LB 上積み無し・e5/bge は長時間で提出不可・768実行破綻）。**03_04 reranker(bge-reranker-v2-m3, TF-IDF top-50→top-5) を push 済・実行中**（kernel `03-04-reranker-bge`、監視→COMPLETEで submit）。base retrieval は TF-IDF 固定。
 
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
