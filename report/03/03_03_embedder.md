@@ -72,9 +72,18 @@
 ## 仮説の検証状況（暫定）
 - 「dense が recall↑で精度↑」→ **部分的**。e5 は official で最高だが g-ronimo・proxy recall では伸びず。gte は TF-IDF と同等。**明確な大勝ちは無く LB 待ち**。
 
-## 所見（e5/bge の LB 着地後に確定）
-- 暫定の最有力 = e5-base（official 最高）だが wall 10h で反復不可。gte-small は安価だが TF-IDF と同等。**LB で e5 が勝てば最終構成に e5、そうでなければ TF-IDF 据え置き**（dense のコストに見合わない）。
-- ⚠️ proxy recall が dense を過小評価している可能性 → 本来は真の gold-passage recall で見たい（将来）。
+## 所見（確定 2026-06-08）
+
+**結論: embedder = TF-IDF 据え置き**（dense への変更を採用しない）。
+- **gte-small（提出できた唯一の dense）は LB で TF-IDF と同等**（Public 0.835 vs 0.829・Private 0.847 vs 0.851）＝dense にしても LB は上がらない。
+- **e5/bge は LB 取得不可**（実行 623/707分で Kaggle が失敗扱い、submit=400 恒久）。e5 の official 0.975 は SE±0.017 で約0.7SE＝**ノイズ内**かつ**g-ronimo は e5 を最下位評価**＝「e5 が真に良い」証拠は弱い。LB で確認できない以上、採用根拠にできない。
+- **dense 768 は in-kernel 埋め込み 10〜12h で実行破綻**＝反復にも最終構成にも実用的でない（採るなら埋め込み事前計算の再設計が前提で、見込み薄のため非実施）。
+- **仮説「dense が recall↑で精度↑」は本タスクでは支持されず**: 本番(STEM)は既に retrieval-miss=0・recall@5=0.825 と検索が足りており、dense の言い換え救済が効く余地が小さい（被覆律速の g-ronimo でしか dense の差が出ない＝off-distribution）。
+- → **次段 03_04 reranker 以降も base retrieval は TF-IDF（token256, top-50 プール）**で進める。
+
+> 較正の収穫: g-ronimo は gte>tfidf は当てたが e5 を誤評価 → **g-ronimo は embedder でも全面信用はできない**。retrieval 系の最終判定は引き続き公式40+LB を主審にする。
+
+> 真の gold-passage recall で見れば dense が有利な可能性は残る（proxy recall は語彙一致ベースで dense 過小評価）が、LB が上がらない以上、本コンペでの実利は無いと判断。
 
 ## 関連
 - [[../../knowledge/03/cycle03_6_rag_param_optimization]] — 03_03 の計画（5列表の出所）
