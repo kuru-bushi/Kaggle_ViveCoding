@@ -9,30 +9,48 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 — 03_02 完了。LB が val を覆した（2026-06-06）。次=03_03 top-k**
+**Cycle 03 — 03_03 embedder 実行中（WSL再起動の中断点, 2026-06-08）。次=embedder確定→03_04 reranker**
 
-### ⏭️ 再開したらまずこれ（次の一手）
+### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
-- **✅ 03_02 完了（測定地固め+max_len+chunk再比較）**: 詳細 `report/03/03_02_measurement_and_maxlen.md` / push記録 `knowledge/03/cycle03_5_0302_run.md`。
-  - **二重val ハーネス構築**: 公式40(gold) + g-ronimo大val 5389(SE±0.005, `kunihiro1997/llm-sci-exam-gronimo-bigval`)。**03_03 以降も使い回す**（学習は公式160のみ・g-ronimo eval専用）。
-  - **🚨 LB(全3本着地)が val を覆した**: **max_len 1024 > 512**（Public 0.847 vs 0.829=+0.018 / Private +0.011, Public/Private一致）。**だが val は両方 −0.004/−0.008 で見落とした** → 「512維持」撤回・**最終は max_len 1024**（反復は512で時短）。**chunk: token256 > paragraph も LB 確認**（+0.009）→ **token256 確定**。
-  - **🏆 最良 = token256 / max_len 1024 = Public 0.847 / Private 0.863**（closed-book比 +0.165/+0.149）。
-  - **方法論の学び（重要）**: ±0.01〜0.02 の小効果は **val（公式40 ノイズ大・g-ronimo off-distribution）では決まらず LB が最終審**。g-ronimo は embedder/corpus（被覆 floor を動かす）にのみ信頼。retrieval-miss 44%。
-  - ⚠️ **03_01(chunk@512) の LB は採点されず（空欄のまま）→ 取得不可**。03_02 の3本は正常採点。
-- **次 = RAG パラメータ最適化（計画書 `knowledge/03/cycle03_6_rag_param_optimization.md` 確定 2026-06-06）**:
-  - **進め方 = LBアンカー方式 + 毎回 submit**（val でふるい→LB で決定。g-ronimo は 03_03 で LB 較正するまで自動操縦させない）。GraphRAG は **Cycle03 skip・Cycle04 で検討**。
-  - **順**: 03_03 embedder(C1) → 03_04 reranker(D1) → 03_05 hybrid(C3) → 03_06 top-k(E1) → 03_07 corpus(F1, 効果見込めれば) → 最終 1024 で1本 LB。
-  - **03_03 embedder から着手**: TF-IDF基準 / gte-small / e5-base / bge-base。dense は **FAISS index を1回構築→dataset/kernel output 化→再利用**の二段構え。embedder で g-ronimo の LB 的中を較正する。
+> ⚠️ **WSL 再起動で全バックグラウンド監視/ジョブは消えている**（再開時に稼働中の Monitor は無い前提）。Kaggle 上の kernel 実行・submission は WSL と独立に進む。
+
+**A. 再開時にまず実機照会するコマンド**
+1. `~/.local/bin/uv run kaggle competitions submissions kaggle-llm-science-exam | head -8` で LB を確認:
+   - **gte-small 診断再submit `53480183`（2026-06-08）の score**（PENDING だった）。
+   - e5/bge が **載っていないこと**を確認（下記 B のとおり提出不可）。
+2. `~/.local/bin/uv run kaggle kernels status <k>` は **status API が 500 障害中**なら使えない。完了確認は `kaggle kernels output <k> -p <dir>` で submission.csv が取れるか、で代用。
+
+**B. 03_03 embedder の現状（report: `report/03/03_03_embedder.md` に詳細）**
+
+| embedder | official MAP@3 | recall@5 | g-ronimo | wall | LB |
+|---|---|---|---|---|---|
+| TF-IDF(基準, 03_02流用) | 0.9625 | 0.825 | 0.5583 | 55分 | **Pub 0.829 / Pri 0.851** |
+| gte-small | 0.9625 | 0.850 | **0.5628** | 104分 | **Pub 0.835 / Pri 0.847** |
+| e5-base | **0.9750** | 0.825 | 0.5570 | 623分 | ❌**提出不可** |
+| bge-base | 0.9625 | **0.875** | 0.5559 | 707分 | ❌**提出不可** |
+
+- **🚨 e5/bge は LB 取得不可（確定）**: 2026-06-08 切り分けで gte 再submit成功・e5/bge submit=400。原因＝**実行が長すぎ(e5 623分/bge 707分≒12h上限)て Kaggle がセッションを正常完了と記録せず**。日次上限でも API障害でもない＝**リトライ/翌日でも通らない**。出力(submission.csv)は取得済だが提出できない。
+- **dense in-kernel 埋め込み(2.35M)は 10〜12h で破綻**。dense をやるなら **埋め込み事前計算→Kaggle dataset化→提出kernelは index ロードのみで高速完了**の再設計が必須（今後の鉄則）。
+- **embedder の暫定結論**: dense に一貫した勝者なし（g-ronimo=gte / official-MAP@3=e5 / recall=bge とバラバラ＝ノイズ内）。**gte(安価dense) は LB で TF-IDF と同等(0.835 vs 0.829)**。e5 の official 0.975 は +0.0125(~0.7SE)で**ノイズ内かつ LB 未確認**。
+
+**C. 次に決めること（再開時の判断ポイント）**
+- **embedder を確定する**: 推奨＝**TF-IDF 据え置き**（dense は LB 上積みが無く 768次元は実行不能級に重い／gte も TF-IDF 同等）。→ そのまま **03_04 reranker** へ。
+  - 代替: e5 の official 0.975 を LB で確かめたいなら、**e5 を埋め込み事前計算方式で再実装して1本だけ高速 run→submit**。ただし期待は薄い(ノイズ/ g-ronimo は e5 を低評価)ので非推奨。
+- **embedder 確定後、03_04 reranker から再開**（計画書 `knowledge/03/cycle03_6_rag_param_optimization.md` の順）:
+  - 03_04 reranker(D1) → 03_05 hybrid(C3) → 03_06 top-k(E1, val解像不可→submit多め) → 03_07 corpus(F1) → 最終1024で1本LB。
+  - reranker は **TF-IDF top-50 プールを bge-reranker-v2-m3 で再ランク→上位を reader へ**。base retrieval は TF-IDF（dense が勝たないので）。reranker 重みは公開 Kaggle dataset を探して使う。
   - 固定: reader=m2・学習は公式160のみ・chunk=token256・反復 max_len 512/最終 1024。
-- **03_01**: val token256 0.9375 等（3本 submit済 53214323/29/53215723）。
-- **Cycle 03 RAG ablation 実行順（`knowledge/03/cycle03_2` 確定版）**:
-  1. ✅ 03_01 chunk size（B1・暫定 token256）
-  2. ✅ **03_02 測定地固め + max_len(E2 無効) + chunk再比較（token256優位は確証なし）**
-  3. 🔵 03_03 top-k（E1）← 次・top-k削減方向
-  4. ⬜ 03_04 embedder（C1 TF-IDF→gte-small）← 効果最大・要Dataset
-  5. ⬜ 03_05 reranker（D1 bge-reranker-v2-m3）← reader-miss緩和・要Dataset
-  6. ⬜ 03_06+ hybrid(C3)/overlap(B2)/query(C4)/corpus(F1)← 余力・誤答4分類(A3)次第
-  - 全て reader=m2 単独・1変更1実験。**03_02 で作る二重val ハーネスを 03_03 以降も使い回す**（学習は公式160のみ・g-ronimo は eval 専用）。
+
+**D. 進め方・特例（memory にも記録済）**
+- **LBアンカー方式 + 毎回 submit**（確認なし・特例認可）。**submit は日5本まで・上限なら翌日へ**（ユーザー 2026-06-08）。検討要な段階(top-k等)は submit 多め。
+- **submit 完了ごとに report 作成**（`report/03/03_NN_*.md`、§7-bis の5列表を再掲）。
+- Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
+
+### これまでの確定結果（Cycle 01/02/03 サマリ）
+- **🏆 現在の単一最高 = 03_02 token256/max_len1024 = Public 0.847 / Private 0.863**（closed-book 0.682/0.714 比 +0.165/+0.149）。
+- 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
+- 03_02: max_len 1024>512(LB+0.018), chunk token256>paragraph(LB+0.009)。**val(公式40・g-ronimo)は小効果を見落とす→LB が最終審**。
 - **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。
 
 ### これまでの確定結果
