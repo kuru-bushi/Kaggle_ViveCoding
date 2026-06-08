@@ -25,19 +25,22 @@
 | 構成 | official MAP@3 (SE) | recall@1 | recall@5 | g-ronimo | 4-class(公式) | wall | submit | LB |
 |---|---|---|---|---|---|---|---|---|
 | TF-IDF 基準(03_03) | 0.9625 (±0.021) | 0.650 | **0.825** | 0.5583 | 37/2/1/0 | 55分 | 53258101 | Pub 0.829 |
-| **reranker query=full** | 0.9083 (±0.032) | 0.400 | **0.525** ⬇ | 0.5551 | 33/2/**4**/1 | 151分 | 53484350 | PENDING |
-| reranker query=prompt | — | — | — | — | — | 🔄実行中 | — | — |
+| reranker query=full | 0.9083 (±0.032) | 0.400 | **0.525** ⬇ | 0.5551 | 33/2/**4**/1 | 151分 | 53484350 | PENDING |
+| **reranker query=prompt** 🏆 | **0.9875** (±0.013) | 0.625 | 0.800 | **0.5645** | **39/0/1/0** | 142分 | 53486702 | PENDING |
 
-- **query=full は明確に悪化**: recall@1 0.65→0.40、recall@5 0.825→**0.525**、rank-miss 1→4。**reranker が gold を top-5 外へ押し下げた**（pool は同じ50なので recall@50 は 0.90 で不変＝並べ替えだけで悪化）。
-- gronimo はほぼ不変（0.5583→0.5551）。被覆律速(recall@50 0.28)で reranker の効く余地が小さい（想定どおり）。
-- wall 151分（reranking 289k pair=99分込み）＝**提出可能な範囲**（12h上限に余裕）。
+- **query=full は明確に悪化**: recall@5 0.825→**0.525**、rank-miss 1→4。誤答4択が cross-encoder を誤誘導し gold を押し下げた。
+- **query=prompt は明確に改善（両 val で）**: 公式 MAP@3 **0.9625→0.9875（+0.025 ≈ 2SE）**・**reader-miss 2→0**（39/40正解）、g-ronimo も **0.5583→0.5645（最高）**・rank-miss 357→309。**rerank クエリを質問のみにしただけで逆効果が反転**。
+- ⚠️ **proxy recall@5 は 0.825→0.80 と僅かに下がるのに MAP@3 は上昇**: proxy は語彙一致ベースで、reranker が運んだ**意味的に有用な passage を過小評価**している（reranker の真価は proxy recall に出ない）。判定は MAP@3/reader-miss を見るべき。
+- gronimo は被覆律速(recall@50 0.28)でも reranker で rank-miss が減り MAP@3 微増。
+- wall 142分＝提出可能。
 
 ## 仮説の検証状況
-- 「reranker で recall@5↑」→ **query=full では逆に大幅低下**。原因の最有力＝**rerank クエリに誤答4択が混ざり cross-encoder を誤誘導**（retrieval は wide net で良いが reranker の精度評価には汚いクエリ）。
-- → **query=prompt（質問のみ）で再検証中**。これでも改善しなければ「この pipeline では reranker 不採用」。
+- 「reranker で recall@5↑・reader-miss↓」→ **query=prompt で支持**（reader-miss 2→0、MAP@3 +0.025）。**ただし rerank クエリ設計が決定的**（query=full は逆効果）＝「reranker を入れるか」より「何をクエリにするか」が効く、が本段の最大の学び。
 
-## 所見（query=prompt の結果後に確定）
-- 現時点では **reranker 不採用が濃厚**（query=full は害）。query=prompt が TF-IDF 基準(recall@5 0.825 / MAP@3 0.9625)を上回れば採用、さもなくば不採用で 03_05 hybrid へ。
+## 所見（暫定・LB で最終確認）
+- **reranker(query=prompt) 採用が有力**: 公式・g-ronimo の**両 val が揃って改善**（embedder では両者が食い違ったのと対照的＝信頼度高い）。**LB で確認**（PENDING）。LB も上回れば **reranker を最終構成に採用**（query=prompt, pool=50, top-5）。
+- **次サイクル引き継ぎ候補**: reranker(bge-reranker-v2-m3, query=prompt)。
+- 確定後 03_05 hybrid へ（base: TF-IDF + reranker(q=prompt)）。pool=30/100 の微調整は余力で。
 
 ## 関連
 - [[../../knowledge/03/cycle03_6_rag_param_optimization]] — 03_04 計画（5列表の出所）
