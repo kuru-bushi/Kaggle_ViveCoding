@@ -45,6 +45,17 @@
 - **dense の recall proxy は TF-IDF と同等〜やや下**（語彙一致ベースの proxy が dense の意味検索を過小評価しうる）。
 - **wall（コスト）**: 768次元 dense は **e5 623分 / bge 707分（10〜12時間）＝極めて重い**（gte 384次元 104分、TF-IDF 55分）。**dense 768 は反復に全く不向き、最終構成で僅かに勝てる時のみ**。
 
+## ⚠️ 提出できなかった run（submit 不可一覧）
+
+| run | kernel | wall | 出力 | LB | 理由 |
+|---|---|---|---|---|---|
+| e5-base | `03-03-emb-e5-base` v1 | **623分** | submission.csv 取得済 | ❌ 提出不可 | 実行が長すぎ Kaggle がセッションを正常完了と記録せず → submit=400 |
+| bge-base | `03-03-emb-bge-base` v1 | **707分**（720分上限の13分手前）| submission.csv 取得済 | ❌ 提出不可 | 同上 |
+
+- **切り分け根拠**: 2026-06-08 に **gte-small(104分) を再 submit したら成功**、e5/bge は 400 → submission API は正常で **e5/bge 固有の「長時間 run 失敗扱い」**と確定。**リトライ/翌日でも通らない**（日次上限でも API 障害でもない）。
+- **教訓（CLAUDE.md §4-2 に明文化）**: 実行が長すぎた run は **submit を試みずスキップ**。dense の重い埋め込みは **事前計算→dataset 化→提出kernelは高速ロードのみ**にする。
+- → 本段の embedder 判定は **submit できた gte-small(LB 0.835) と基準 TF-IDF(0.829) のみ**で行う（e5/bge は val のみ・LB 欠測）。
+
 ## g-ronimo 較正（本段の主目的）
 
 | 比較軸 | 順位 |

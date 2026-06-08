@@ -87,6 +87,14 @@ Code Competition の提出は **2 段階の別操作**。混同しない:
 
 → ユーザーが OK と返したら push / submit。それまでは push しない（Code Competition は kernel commit のたびに quota を消費する）。「アップロードだけ」指示時は push のみで止める。
 
+#### 4-2. 実行が長すぎた kernel は submit せずスキップ（必須・2026-06-08 ユーザー指示）
+
+Kaggle Notebook の実行上限は **12h（720分）**。これに近い・超える長時間 run は **Kaggle がセッションを「正常完了」と記録せず、`submission.csv` を出力していても submit が 400 で弾かれ提出不可になる**（リトライ/翌日でも通らない）。
+
+- **目安（本プロジェクト実測）**: 〜144分の run は submit 成功、**623分・707分（≒10〜12h）の run は提出不可だった**（Cycle 03 03_03 の e5-base/bge-base、`report/03/03_03_embedder.md`）。
+- **ルール**: **実行時間が長すぎた（≒6h 超・特に 720分に迫る）run は submit を試みずスキップ**し、report に「提出不可（実行時間超過）」と明記して次へ進む。submit が 400 を返したら quota や API 障害と早合点せず、まず **正常完了した別 kernel の再submit で API 健全性を切り分ける**（gte 再submit が通れば API は正常＝その kernel 固有の長時間失敗）。
+- **予防（推奨）**: 重い処理（例: dense 埋め込みで 2.1M コーパスを encode）は **事前計算して Kaggle dataset 化し、提出 kernel は index ロードのみで短時間完了させる**設計にする（in-kernel で全部やると 10〜12h で破綻）。
+
 ### 5. サイクルごとの提出ファイルは複数（必須提示の表）
 
 **前提**: 1 サイクル (`NN` = 01, 02, ...) には複数の提出ファイル（backbone 違い、retrieval 有無、ensemble 構成違い、TTA 設定違い等）が含まれる。Cycle 01 では実際に m1/m2/m3 の **3 ファイル**を別々に提出している。今後の Cycle も同様に複数提出が基本。
