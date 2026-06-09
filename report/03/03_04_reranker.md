@@ -25,8 +25,11 @@
 | 構成 | official MAP@3 (SE) | recall@1 | recall@5 | g-ronimo | 4-class(公式) | wall | submit | LB |
 |---|---|---|---|---|---|---|---|---|
 | TF-IDF 基準(03_03) | 0.9625 (±0.021) | 0.650 | **0.825** | 0.5583 | 37/2/1/0 | 55分 | 53258101 | Pub 0.829 |
-| reranker query=full | 0.9083 (±0.032) | 0.400 | **0.525** ⬇ | 0.5551 | 33/2/**4**/1 | 151分 | 53484350 | PENDING |
-| **reranker query=prompt** 🏆 | **0.9875** (±0.013) | 0.625 | 0.800 | **0.5645** | **39/0/1/0** | 142分 | 53486702 | PENDING |
+| reranker query=full | 0.9083 (±0.032) | 0.400 | **0.525** ⬇ | 0.5551 | 33/2/**4**/1 | 151分 | 53484350 | **Pub 0.791 / Pri 0.804** ⬇ |
+| **reranker query=prompt** 🏆 | **0.9875** (±0.013) | 0.625 | 0.800 | **0.5645** | **39/0/1/0** | 142分 | 53486702 | **Pub 0.840 / Pri 0.861** |
+
+> **LB が val を裏付け（reranker は本物）**: query=prompt は **Public 0.840 / Private 0.861**＝同 max_len512 の TF-IDF 基準(0.829/0.851)比 **+0.011 / +0.010**。query=full は **0.791/0.804** と LB でも大幅悪化（val の逆効果が LB でも再現）。→ **reranker(query=prompt) を採用確定**。embedder と違い val↔LB が一致＝信頼できる。
+> 注: これは max_len **512** での値。現状最高は token256/max_len**1024**(no-reranker)=0.847/0.863。**最終構成候補 = reranker(q=prompt) + max_len1024**（加算的なら ~0.858 Public 見込み）。
 
 - **query=full は明確に悪化**: recall@5 0.825→**0.525**、rank-miss 1→4。誤答4択が cross-encoder を誤誘導し gold を押し下げた。
 - **query=prompt は明確に改善（両 val で）**: 公式 MAP@3 **0.9625→0.9875（+0.025 ≈ 2SE）**・**reader-miss 2→0**（39/40正解）、g-ronimo も **0.5583→0.5645（最高）**・rank-miss 357→309。**rerank クエリを質問のみにしただけで逆効果が反転**。
