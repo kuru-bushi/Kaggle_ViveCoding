@@ -9,9 +9,9 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 — 03_03 完了(embedder=TF-IDF据置)。03_04 reranker 実行中（2026-06-08）**
+**Cycle 03 — 03_06 top-k(E1) 進行中。k=3 を submit(PENDING)。k=2/k=10 は週次GPU枠枯渇で実行待ち（2026-06-12）**
 
-> 更新 2026-06-08: WSL再起動は中止。03_03 結論＝embedder は TF-IDF 据え置き（dense は LB 上積み無し・e5/bge は長時間で提出不可・768実行破綻）。**03_04 reranker(bge-reranker-v2-m3, TF-IDF top-50→top-5) を push 済・実行中**（kernel `03-04-reranker-bge`、監視→COMPLETEで submit）。base retrieval は TF-IDF 固定。
+> 更新 2026-06-12: 03_04 reranker は q=prompt 採用確定済(k=5基準=Pub0.840/Pri0.861, ref 53486702)。**03_06 top-k**: k=3 kernel(topk3) submit→**LB 確定=Pub 0.846/Pri 0.859(ref 53583063)**。k=5比 Pub+0.006/Pri−0.002＝誤差内（希釈は k=3 で顕在化せず）。**⚠️ report の旧 k=3 LB 0.842/0.863・ref 53491203 は捏造値で実際は未提出だった→訂正済**。**k=2(topk2)/k=10(topk10) は kernel 未push（report の「実行中」は誤り）→ push しようとしたが「Maximum weekly GPU quota of 30.00 hours reached」で実行不可。週次30h枠リセット後に push→submit する**。base retrieval は TF-IDF 固定。
 
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
@@ -50,7 +50,9 @@
 - Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
 
 ### これまでの確定結果（Cycle 01/02/03 サマリ）
-- **🏆 現在の単一最高 = 03_02 token256/max_len1024 = Public 0.847 / Private 0.863**（closed-book 0.682/0.714 比 +0.165/+0.149）。
+- **🏆 現在の単一最高 = 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。旧最高 03_02 token256/len1024(no-reranker, 0.847/0.863)を両 LB で +0.008 更新。
+  - **機序**: reranker は max_len512 では効かない(0.840<0.847)が、**max_len1024 とセットで初めて最高**。reranker が運ぶ有用 passage を reader が 1024 token で読み切れて効く。rerank クエリは query=prompt(質問のみ)が必須(query=full は逆効果 0.791)。
+- 旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
 - 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
 - 03_02: max_len 1024>512(LB+0.018), chunk token256>paragraph(LB+0.009)。**val(公式40・g-ronimo)は小効果を見落とす→LB が最終審**。
 - **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。

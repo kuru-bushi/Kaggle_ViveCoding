@@ -57,6 +57,15 @@ session/*.md
 session/*.jsonl
 !session/.gitkeep
 
+# --- 職務経歴書（非公開・絶対 commit しない / ユーザー指示 2026-06-11）---
+keirekisyo.md
+keirekisyo*.md
+keirekisyo_snapshots/
+kei.md
+
+# --- kaggle 配下の session ログ（会話ログ・local 限定 / commit しない）---
+kaggle/session/
+
 
 tmp.txt
 new_api_token

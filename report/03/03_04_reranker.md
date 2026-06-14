@@ -4,13 +4,14 @@
 
 **何をした実験か**: reader=m2・embedder=TF-IDF（03_03 で確定）固定のまま、**TF-IDF top-50 → cross-encoder reranker(bge-reranker-v2-m3) で再ランク → 上位5を reader へ**を入れて精度が上がるか測る。
 
-**結論（暫定 2026-06-09, query変種のLB待ち）**:
-- **1本目（rerank クエリ=質問+5択全部）は逆効果**: 公式 recall@5 が **0.825→0.525 に急落**、MAP@3 0.9625→0.9083。cross-encoder が4つの誤答選択肢に惑わされ gold を上位から押し下げた疑い。
-- → **2本目（rerank クエリ=質問のみ）を追加検討中**（ユーザー方針「検討要な段階は submit 増やす」）。
+**結論（2026-06-12 確定）**:
+- **reranker(query=prompt) + max_len1024 が Cycle 03 全体の新記録 = Pub 0.855 / Pri 0.871**（ref 53593464）。旧最高 03_02 token256/len1024(no-reranker)=0.847/0.863 を両 LB で +0.008 更新。→ **reranker 採用確定**。
+- **ただし context 長依存**: 同じ reranker(q=prompt) でも max_len**512** では 0.840＝no-reranker(0.847)に負ける。**max_len1024 とセットで初めて効く**。
+- **rerank クエリ設計が決定的**: query=full(質問+5択全部)は逆効果(0.791/0.804, recall@5 0.825→0.525)。**query=prompt(質問のみ)が正解**。
 
 設計＝[[../../knowledge/03/cycle03_6_rag_param_optimization]]（03_04 行）。
 
-最終更新: 2026-06-09（1本目 submit 済・LB待ち / 2本目 query=prompt 実行中）
+最終更新: 2026-06-12（**03_04b reranker q=prompt + max_len1024 = Pub 0.855/Pri 0.871 が Cycle 全体の新記録**。旧最高 03_02(0.847/0.863)を両 LB で +0.008 更新。reranker は max_len1024 とセットで効く＝採用確定。ref 53593464）
 
 ---
 
@@ -26,10 +27,12 @@
 |---|---|---|---|---|---|---|---|---|
 | TF-IDF 基準(03_03) | 0.9625 (±0.021) | 0.650 | **0.825** | 0.5583 | 37/2/1/0 | 55分 | 53258101 | Pub 0.829 |
 | reranker query=full | 0.9083 (±0.032) | 0.400 | **0.525** ⬇ | 0.5551 | 33/2/**4**/1 | 151分 | 53484350 | **Pub 0.791 / Pri 0.804** ⬇ |
-| **reranker query=prompt** 🏆 | **0.9875** (±0.013) | 0.625 | 0.800 | **0.5645** | **39/0/1/0** | 142分 | 53486702 | **Pub 0.840 / Pri 0.861** |
+| **reranker query=prompt** (len512) | **0.9875** (±0.013) | 0.625 | 0.800 | **0.5645** | **39/0/1/0** | 142分 | 53486702 | **Pub 0.840 / Pri 0.861** |
+| **🏆 03_04b reranker q=prompt + max_len1024** | （未測） | — | — | — | — | 224分 | 53593464 | **Pub 0.855 / Pri 0.871** 🏆 |
 
 > **LB が val を裏付け（reranker は本物）**: query=prompt は **Public 0.840 / Private 0.861**＝同 max_len512 の TF-IDF 基準(0.829/0.851)比 **+0.011 / +0.010**。query=full は **0.791/0.804** と LB でも大幅悪化（val の逆効果が LB でも再現）。→ **reranker(query=prompt) を採用確定**。embedder と違い val↔LB が一致＝信頼できる。
-> 注: これは max_len **512** での値。現状最高は token256/max_len**1024**(no-reranker)=0.847/0.863。**最終構成候補 = reranker(q=prompt) + max_len1024**（加算的なら ~0.858 Public 見込み）。
+> **🏆 03_04b で予測的中＝reranker(q=prompt)+max_len1024 が両 LB で新記録**: **Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。事前予測 ~0.858 Public とほぼ一致。**旧最高 03_02 token256/len1024(no-reranker)=0.847/0.863 を Pub +0.008 / Pri +0.008 で更新**。
+> **重要な機序**: reranker は **max_len512 では効かず(0.840<0.847)、max_len1024 で初めて最高(0.855)になる**。reranker が上位へ運ぶ意味的に有用な passage は、reader が 1024 token で読み切れて初めて効く＝**reranker は十分な context 長とセットで効く**。len512 だけ見て「reranker は no-reranker に負ける」と判断していたら誤り。
 
 - **query=full は明確に悪化**: recall@5 0.825→**0.525**、rank-miss 1→4。誤答4択が cross-encoder を誤誘導し gold を押し下げた。
 - **query=prompt は明確に改善（両 val で）**: 公式 MAP@3 **0.9625→0.9875（+0.025 ≈ 2SE）**・**reader-miss 2→0**（39/40正解）、g-ronimo も **0.5583→0.5645（最高）**・rank-miss 357→309。**rerank クエリを質問のみにしただけで逆効果が反転**。
