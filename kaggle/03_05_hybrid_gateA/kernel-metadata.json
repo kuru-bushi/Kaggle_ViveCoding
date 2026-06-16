@@ -1,0 +1,18 @@
+{
+  "id": "kunihiro1997/llm-science-exam-03-05-hybrid-gatea",
+  "title": "LLM Science Exam 03 05 hybrid gateA",
+  "code_file": "03_05_hybrid_gateA.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "mbanaei/all-paraphs-parsed-expanded",
+    "kunihiro1997/llm-sci-exam-gronimo-bigval",
+    "kaloyep/gte-small"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

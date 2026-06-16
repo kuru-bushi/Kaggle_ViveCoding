@@ -9,9 +9,12 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 — 03_06 top-k(E1) 進行中。k=3 を submit(PENDING)。k=2/k=10 は週次GPU枠枯渇で実行待ち（2026-06-12）**
+**Cycle 03 — ✅ 完了(2026-06-16)。最良=03_04b Public 0.855/Private 0.871。次は Cycle 04（corpus 再挑戦/augmentation/ensemble）。**
 
-> 更新 2026-06-12: 03_04 reranker は q=prompt 採用確定済(k=5基準=Pub0.840/Pri0.861, ref 53486702)。**03_06 top-k**: k=3 kernel(topk3) submit→**LB 確定=Pub 0.846/Pri 0.859(ref 53583063)**。k=5比 Pub+0.006/Pri−0.002＝誤差内（希釈は k=3 で顕在化せず）。**⚠️ report の旧 k=3 LB 0.842/0.863・ref 53491203 は捏造値で実際は未提出だった→訂正済**。**k=2(topk2)/k=10(topk10) は kernel 未push（report の「実行中」は誤り）→ push しようとしたが「Maximum weekly GPU quota of 30.00 hours reached」で実行不可。週次30h枠リセット後に push→submit する**。base retrieval は TF-IDF 固定。
+> 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
+> - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
+> - **03_07 corpus (F1)**: ゲート=official recall@50 一本。STEM baseline 確定（公式 r@50=**0.945**, g-ronimo 0.283 / gate-A と整合）。**full-wiki(bwandowando 20230801, 17.87M chunk) は 3度 push して全て OOM**（v1 glob bug→v2 全texts保持 Killed→v3 streaming build でも 800万chunk で Killed。ngram(1,2) nnz≈400 で TF-IDF 行列 ~80GB > 30GB RAM＝materialize 方式は原理的に不可）。実測には streaming-retrieval 書き直しが必要。詳細 `report/03/03_07_corpus.md`。**期待値低**（STEM 0.945 で伸びしろ最大5.5%・希釈リスク・第1段は非律速[03_05]）。→ **ユーザー判断待ち（streaming 書き直して実測 vs Cycle03 締め）**。
+> - **submit 集計**: 03_05=**0本**（washout）/ 03_07=**0本**（OOM 測定不能）。残り最終(1本)のみ。本日(06-15)submit枠=5/5 空き。**現ベスト確定=03_04b Public 0.855 / Private 0.871**。
 
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
@@ -152,17 +155,20 @@
 - [x] 評価ドキュメント: `report/02_score_report.md`（スコア+R1-R5）/ `report/02_cycle02_implementation_review.md`（図中心）/ `knowledge/02/cycle02_9`（RAG なぜ効くか）/ `cycle02_10`（決定ログ・落とし穴）
 - 残: 最良 f1 の LB 取得（Cycle 03 で実施予定）
 
-### 🟢 進行中 (Cycle 03 — reader 単純化 + RAG 徹底評価)
+### ✅ 完了 (Cycle 03 — reader 単純化 + RAG 徹底評価)
 
-**方針**: Cycle 02 で「複雑さ≠精度」判明（cascade 0.875 < ens 0.933、m2 単独 0.904 が肉薄）。reader を **m2 単独に固定**し RAG を系統 ablation。計画 `knowledge/03/cycle03_1_plan.md` / ablation 表 `cycle03_2` / 読み物 `cycle03_3`。
+**方針**: Cycle 02 で「複雑さ≠精度」判明。reader を **m2 単独に固定**し RAG を系統 ablation。計画 `knowledge/03/cycle03_1_plan.md` / ablation 表 `cycle03_2` / 後半計画 `cycle03_6`(§7-ter 推奨パラメータ概要) / hybrid+corpus `cycle03_7`。
 
-- [x] 読み物 `knowledge/03/cycle03_3_rag_settings_story.md`（RAG 設定をストーリー解説）
-- [x] **Step 0 完了**: 純 RAG 効果 = s0-on 0.9042 − s0-off 0.7875 = **+0.1167**（max_len 512 統制）。長文化は実質ゼロ、RAG が主因と確定。`report/03_score_report.md` に記録
-- [ ] P0: retrieval recall@k 計測
-- [ ] P1: top-k / context長 / embedder(TF-IDF→gte-small) / reranker(bge-reranker-v2-m3) / hybrid(RRF) を 1 変更 1 実験で ablation（`cycle03_2` 順）
-- [ ] P1: 誤答 4 分類（retrieval-miss / rerank-miss / reader-miss / unanswerable）
-- [ ] 最良構成を 1 本 submit → Cycle 02 系で初の LB 取得 → val↔LB ギャップ確定
-- [ ] `report/03_score_report.md` を R1–R5 + ablation 表で記述 → commit
+- [x] Step 0: 純 RAG 効果 +0.1167（RAG が主因と確定）
+- [x] 03_01/02 chunk=token256・max_len=最終1024 確定（LB 測定）
+- [x] 03_03 embedder=TF-IDF 据え置き（dense 非改善・768次元は提出不能）
+- [x] 03_04 reranker=bge-reranker-v2-m3(q=prompt) 採用＝**本Cycle最大の上積み**（→03_04b Public0.855/Private0.871）
+- [x] 03_06 top-k=3〜5（大差なし）
+- [x] 03_05 hybrid=不採用（washout・reranker 後に改善消失）`report/03/03_05_hybrid.md`
+- [x] 03_07 corpus=据え置き（full-wiki は in-kernel OOM 実測不能・期待値低）`report/03/03_07_corpus.md`
+- [x] 誤答3分類で切り分け（reranker＝rank-miss直撃。retrieval-miss/reader-miss は Cycle04/05 へ）→ `cycle03_6` §7-ter
+- [x] **最良 03_04b 確定（既提出 0.855/0.871）・03_05/03_07 は recall ゲートで submit 0本**
+- [ ] commit（Cycle 03 完了）
 
 ### 🔵 TODO (後で: Cycle 04+)
 

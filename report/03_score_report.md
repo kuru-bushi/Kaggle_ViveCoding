@@ -106,22 +106,28 @@
 - **最良 = token256 / max_len 1024**: Public **0.847** / Private **0.863**（Cycle01 closed-book 比 **+0.165/+0.149**）。RAG が LB でも主因。val 0.96→Public 0.85 で val は約+0.11 楽観。
 - **方法論の学び**: ±0.01〜0.02 の小効果は val（公式40 もノイズ大、g-ronimo も off-distribution）では決められず **LB が最終審**。g-ronimo は embedder/corpus（被覆律速 floor を動かす）にのみ信頼。
 
-## Cycle 03 まとめ（現時点）
+## Cycle 03 まとめ（完了 2026-06-16）
 
 1. **Step 0**: RAG の純効果 = **+0.1167**（max_len 統制, closed-book 0.7875 → open-book 0.9042）。長文化はほぼ無効、RAG が主因。
 2. **chunk = token256 確定**（LB で token256 > paragraph 確認、+0.009 Public/Private 一致。過分割 sentence は retrieval を壊す）。
 3. **max_len = 最終 1024**（**LB で 1024 > 512 確認**、+0.018/+0.011。**val は両方見落とした**＝小効果は LB 主審）。反復は 512 で時短。
-4. **最良構成 = token256 / max_len 1024 = Public 0.847 / Private 0.863**（closed-book 比 +0.165/+0.149）。Cycle02/03 系で LB 取得済、RAG が LB でも主因と確認。
-5. **二重 val ハーネス構築**（03_03 以降使い回す）。**学び: ±0.01〜0.02 は val で決まらず LB が要る・g-ronimo は off-distribution で embedder/corpus 専用**。
+4. **embedder = TF-IDF 据え置き**（03_03: dense gte/e5/bge に一貫した勝者なし・LB で gte≈TF-IDF・768次元は12h超で提出不能）。
+5. **reranker = bge-reranker-v2-m3, query=質問のみ 採用＝本Cycle最大の上積み源**（03_04: query=prompt で両val改善し Public0.855/Private0.871。query=full は recall@5 0.825→0.525 で悪化）。
+6. **top-k = k=3〜5（大差なし・速度優先 k=3 可）**（03_06）。
+7. **hybrid = 不採用**（03_05: 第1段融合は r@5 を上げるが reranker 後に washout・微減。reranker が ranking を握り recall@50 天井ゆえ第1段融合は冗長）。
+8. **corpus = 据え置き**（03_07: STEM recall@50=0.945 で伸びしろ最大5.5%、full-wiki 17.87M は in-kernel OOM で実測不能・希釈リスク・第1段は非律速）。
+9. **最良構成 = 03_04b = TF-IDF→reranker(q=prompt)→top5→m2 @token256/max_len1024 = Public 0.855 / Private 0.871**（closed-book 比 +0.141/+0.157）。
+10. **二重 val ハーネス + push-only ゲート設計**: ±0.01〜0.02 は val で決まらず LB が主審。03_05/03_07 は **recall ゲートで早期に切り submit 枠を1本も消費せず**（希少枠を保護）。**推奨パラメータ概要は [[knowledge/03/cycle03_6_rag_param_optimization]] §7-ter に集約**。
 
-## 次の ablation（`knowledge/03/cycle03_2_rag_ablation_list.md` 順）
+## 次サイクルへ（Cycle 03 完了・以降は Cycle04+）
 
-- [ ] P0: retrieval recall@k 計測（s0-on の TF-IDF が正解段落を top-k に拾えているか）
-- [ ] P1: top-k(E1) / context長(E2) / embedder TF-IDF→gte-small(C1) / reranker(D1) / hybrid RRF(C3)
-- [ ] P1: 誤答 4 分類（retrieval-miss / rerank-miss / reader-miss / unanswerable）
-- [ ] 最良構成を 1 本 submit → 初の LB 取得 → val↔LB ギャップ確定
+- [x] Cycle 03 完了: 最良 03_04b（0.855/0.871）確定、推奨パラメータを次サイクルのデフォルトとして引き継ぐ。
+- [ ] **Cycle 04**: corpus 再挑戦（full-wiki を streaming-retrieval で実測 or GraphRAG）・公開 augmentation データ統合・reranker 構成に ensemble を戻して最高スコア。
+- [ ] **Cycle 05**: reader（LLM）比較 = ModernBERT / Qwen3（reader-miss 層に効く）。
 
 ## 関連
+- `report/03/03_05_hybrid.md` — 03_05 hybrid（washout）/ `report/03/03_07_corpus.md` — 03_07 corpus（OOM・据え置き）
+- `knowledge/03/cycle03_6_rag_param_optimization.md` — §7-ter 推奨パラメータ概要（本体）
 - `knowledge/03/cycle03_1_plan.md` — Cycle 03 計画
 - `knowledge/03/cycle03_2_rag_ablation_list.md` — ablation チェックリスト
 - `knowledge/03/cycle03_3_rag_settings_story.md` — RAG 設定の読み物

@@ -1,0 +1,17 @@
+{
+  "id": "kunihiro1997/llm-science-exam-03-07-corpus-gate",
+  "title": "LLM Science Exam 03 07 corpus gate",
+  "code_file": "03_07_corpus_gate.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "mbanaei/all-paraphs-parsed-expanded",
+    "kunihiro1997/llm-sci-exam-gronimo-bigval",
+    "bwandowando/wikipedia-index-and-plaintext-20230801"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

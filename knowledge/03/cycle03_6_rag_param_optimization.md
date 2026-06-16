@@ -46,25 +46,25 @@
 - **submit 予算は段階ごとに可変（ユーザー指示 2026-06-06）**: より検討が必要な段階は submit を増やす（5/日枠内）。特に **val で解像できないレバー（top-k(E1) のように細かく振りたいもの）は LB を多投して決める**。逆に val で決着する段階は submit を絞る。各段で何本 submit したかを記録に残す。
 - **report は submit 完了ごとに作成（ユーザー指示 2026-06-06）**: 各段の結果は `report/03/03_NN_*.md` に 1 実験 1 ファイルで、**§7-bis の5列表（該当行）を再掲**して記録。LB 着地で順次追記。
 
-## 推奨パラメータ概要（★計画完了時に §7-ter で記入する — 現時点プレースホルダ）
+## 推奨パラメータ概要（§7-ter・Cycle03 完了 2026-06-16 確定）
 
-> 03_03〜03_07 を走り終えたら、ここに**採用すべき最終パラメータ一覧（測定/理論の別つき）**と、**誤答4分類で切り分けた「どの失敗にどのレバーが効いたか」**を記入する。現時点の暫定:
+> 03_03〜03_07 を走り終えた最終版。**最良構成 = 03_04b（Public 0.855 / Private 0.871）= TF-IDF top-50 → bge-reranker-v2-m3(query=質問のみ) → top-5 → reader m2 @ max_len 1024 / chunk token256**。closed-book(0.714) 比 +0.157。**これを次サイクル以降のデフォルトとして引き継ぐ**。
 
-| パラメータ | 暫定採用値 | 根拠（測定/理論） | 状態 |
+| パラメータ | 採用値 | 根拠（測定/理論の別） | 状態 |
 |---|---|---|---|
-| chunk | token256 | LB 測定（03_02, +0.009） | 確定 |
-| max_len | 最終 1024 / 反復 512 | LB 測定（03_02, +0.018） | 確定 |
-| embedder | （03_03 で決定） | — | 未 |
-| reranker | （03_04 で決定） | — | 未 |
-| 検索方式(hybrid) | （03_05 で決定） | — | 未 |
-| top-k | （03_06 で決定） | — | 未 |
-| corpus | （03_07 で決定 or 据え置き） | — | 未 |
+| chunk | token256 | **測定**（LB 03_02, +0.009。過分割 sentence は retrieval 破壊） | 確定 |
+| max_len | 最終 1024 / 反復 512 | **測定**（LB 03_02, +0.018。val は見落とし→LB主審） | 確定 |
+| embedder | **TF-IDF（語頻度ベース疎検索）** | **測定**（03_03: dense gte/e5/bge に一貫した勝者なし・LB で gte≈TF-IDF・768次元は12h超で提出不能） | 確定 |
+| reranker | **bge-reranker-v2-m3, query=質問のみ, pool top-50→top-5** | **測定**（03_04: query=prompt 採用で両val改善・query=full は recall@5 0.825→0.525 で悪化。本Cycle 最大の上積み源） | 確定 |
+| 検索方式(hybrid) | **不採用（TF-IDF単独）** | **測定**（03_05: 融合は第1段 r@5 を上げるが reranker 後に washout・微減。reranker が ranking を握り recall@50 天井ゆえ第1段融合は冗長） | 確定 |
+| top-k | k=3〜5（速度優先 k=3 可・精度ほぼ同） | **測定**（03_06: k=2/3/5/10 で大差なし、希釈は顕在化せず） | 確定 |
+| corpus | **据え置き（all-paraphs 270K STEM）** | **測定（部分）＋理論**: STEM recall@50=0.945 で伸びしろ最大5.5%、full-wiki(17.87M) は in-kernel OOM で実測不能・希釈リスク・第1段は非律速[03_05]→据え置き | 確定（実測は streaming 書き直し時のみ） |
 
-**問題切り分け（誤答4分類→効くレバー）**:
-- retrieval-miss（コーパスに無い/引けない）→ corpus(F1) / embedder(C1)
-- rank-miss（pool に在るが top-k 外）→ reranker(D1) / top-k(E1)
-- reader-miss（根拠ありで誤答）→ reader 側（本Cycle m2 固定で範囲外・Cycle04+）
-- 希釈（context 過多）→ top-k 削減(E1)
+**問題切り分け（誤答3分類→効くレバー、本Cycle の実測対応）**:
+- **検索漏れ（retrieval-miss, コーパスに無い/引けない）→ corpus(F1)/embedder(C1)**: official recall@50=0.945＝miss ~5.5%。corpus は OOM 実測不能・dense は非改善 → **本Cycleでは縮められず**（Cycle04 で corpus 再挑戦 or GraphRAG）。
+- **上位漏れ（rank-miss, pool に在るが top-k 外）→ reranker(D1)/top-k(E1)**: **reranker が直撃し本Cycle最大の改善**。pool recall@50=0.94 を top-5 に集約。
+- **読解ミス（reader-miss, 根拠ありで誤答）→ reader 側**: 本Cycle reader=m2 固定で範囲外 → **Cycle05（LLM比較）**。
+- **希釈（context 過多）→ top-k 削減(E1)**: 03_06 で k 減らしても悪化せず＝希釈は本構成で軽微。
 
 ## 関連
 - [[cycle03_2_rag_ablation_list]] — 検討項目の重要度ランキング（本計画の出所）
