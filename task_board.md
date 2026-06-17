@@ -9,7 +9,18 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 03 — ✅ 完了(2026-06-16)。最良=03_04b Public 0.855/Private 0.871。次は Cycle 04（corpus 再挑戦/augmentation/ensemble）。**
+**Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
+
+> 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
+> - **進め方**: 04_00 診断(失敗モード×確信度, push1) → 04_01a reader世代差(push2/sub1)・04_01b context深さ4水準(push4/sub2)・04_01c fine-tune grid(push2/sub1) → 04_02 希釈チェック(push0) →〔希釈ありなら〕04_03 routing(τ offline掃引, push1/sub2) → 最終確認(sub1)。**合計: 基本 push9/submit5、routingまで push10/submit7**。
+> - **「調整は十分に」×「GPU週30h」両立**: retrieval pool を dataset 化し再利用／routing τ は offline 掃引(追加pushゼロ)／04_00 が示す律速レバーに集中(全grid機械回しせず枝刈り)／反復は浅く・最良のみ 8k 確定 → 実GPU ~15-20h/週目標。
+> - **04_00 診断 完了(2026-06-17, wall140分)＝結果は「LB律速を断定不能」**（`report/04/04_00_diagnostic.md`）。official-40 飽和(誤答1問=上位漏れ・診断不能)／g-ronimo 検索漏れ75%だが分布外で非転移。唯一の示唆: STEM proxy 上で **reader-miss=0・retrieval-miss=0**＝強reader/corpus は proxy 伸びしろ0、動くのは上位漏れ=long-context のみ。**val↔LBギャップ(0.99 vs 0.871)を飽和val が捉えられず**。
+> - **含意**: ①reader世代差(04_01a)は proxy 支持なし ②long-context 試行には ModernBERT が必須(m2は~1024上限)で 04_01a は 04_01b の前提＝結合 ③ModernBERT の価値は「賢さ」でなく「長context の乗り物」。
+> - **measurement-first 成功(2026-06-17, 04_00b wall66分)**: cdeotte held-out 2000問で **非飽和な STEM val を獲得**（MAP@3=0.6216・誤答1047件）。`report/04/04_00_diagnostic.md`。
+>   - **本命レバー確定=強い reader**: coverage 統制した in-corpus(1341問)で **読解ミス67%が最大**・上位漏れ33%。official-40 飽和で見えなかった信号を非飽和データで初支持。
+>   - **adjudicator=cdeotte in-corpus サブセット**（相対ランキング用・勝者は LB 確認）。絶対値は LB 非較正(71% ＜ LB87%)。
+>   - **corpus 据え置き**: 全体の検索漏れ63%は coverage-gap アーティファクト(g-ronimo同型)で host LB に非転移。
+> - **次=04_01 reader（強い reader 本命 + long-context 副次）**。ModernBERT/Qwen を Kaggle dataset 化して MCQ head fine-tune→cdeotte in-corpus で相対ランキング→勝者 LB。現ベスト=03_04b 0.855/0.871。
 
 > 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
 > - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
