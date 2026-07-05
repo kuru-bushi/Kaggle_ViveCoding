@@ -229,7 +229,7 @@
 | NN | kernel dir | レバー | 調整パラメータ（変数・水準） | 仮説 | 証明したいこと | push数 | submit数 | 状況 |
 |---|---|---|---|---|---|---|---|---|
 | 04_R2b | `kaggle/04_R2b_m2_probs/` | 確率 ensemble（m2×Qwen） | m2 per-option 確率(p_A..p_E)をダンプ → 等重み・加重(α={0.4,0.5,0.6})で Qwen と offline ensemble | hard routing は信号不要の確率平均で oracle +0.137 の一部を捕捉できる | ensemble MAP@3 が all_m2 + 2SE（≈+0.03）を超えるか。審判=cdeotte n=1200→超えれば LB 確認 | 1 | 0 | 未実施 |
-| 04_DA1 | `kaggle/04_DA1_data_augment/` | m2 データ拡張 | training: official 160問 → cdeotte ~5000問（**adjudicator seed42-2000 は除外=リーク防止**）。lr{1e-5,2e-5}×epoch{3,5} | 160問データ希少が reader 律速の根本原因（04_01 で確定）。学習データ拡大で読解ミス(67%)減少 | cdeotte adjudicator(seed42-2000 in-corpus)で MAP@3 > 0.622(現 baseline)。**ただし分布 home-advantage あり→改善確認後は必ず LB で検証** | 2 | 0-1 | 未実施 |
+| 04_DA1 | `kaggle/04_DA1_data_augment/` | m2 データ拡張 | training: official 160問 → cdeotte ~5000問（**adjudicator seed42-2000 は除外=リーク防止**）。push1=lr1e-5/ep3（主構成）、push2=ep5 or lr2e-5（wall-time が 6h 未満の場合のみ） | 160問データ希少が reader 律速の根本原因（04_01 で確定）。学習データ拡大で読解ミス(67%)減少 | cdeotte adjudicator(seed42-2000 in-corpus)で MAP@3 > 0.622(現 baseline)。**ただし分布 home-advantage あり→改善確認後は必ず LB で検証**。baseline 再現値≈0.622 を確認（リーク検知カナリア） | 1-2 | 0-1 | 未実施 |
 | 04_ENS | `kaggle/04_ENS_ensemble_submit/` | ensemble test 提出（条件付き） | R2b/DA1 の結果次第: 最良構成で test 200問を end-to-end 実行 | 確率 ensemble or データ拡張 m2 が LB で現ベスト超 | LB で 03_04b (0.871) を超えるか。審判=LB(Public/Private) | 1 | 1 | 未実施（R2b/DA1 結果待ち） |
 
 **push/submit 合計**: push 4, submit 0-2（submit は LB 検証が必要な場合のみ）
@@ -251,3 +251,7 @@
 ```
 
 04_R2b と 04_DA1 は**並列実行可能**（Kaggle 同時 2 本まで）。04_ENS は両方の結果を待って構成決定。
+
+**注意**: R2b → ensemble 比較に使う offline スクリプト（`kaggle/04_R2_routing_offline/`）は main 作業ディレクトリ上にのみ存在（本 worktree 未コミット）。offline 比較は main 上で実施するか、先にポーティングが必要。
+
+**DA1 runtime 注意**: augmented training（~5000問×epoch3）の wall-time は未測定。push1（lr1e-5/ep3）で wall-time を確認し、§4-2 の 6h 基準内であることを検証してから push2（epoch5 or lr2e-5）を判断。epoch5 は 6h 超のリスクがあるため事前測定必須。
