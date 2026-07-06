@@ -186,6 +186,20 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+## 週次計画 2026-07-06
+
+**対象期間**: 07-07〜07-12。前週(06-30〜07-05)は push/submit ゼロ(claw-empire ハーネス構築のみ)。
+
+**状況**: Cycle 04 routing 実験は 06-23 で一段落。hard routing は不成立(best +0.012≈0.75SE)だが oracle +0.137 の相補性は実在。04_R2b(m2 全確率ダンプ)は COMPLETE(出力未取得)。確率 ensemble が未検証の捕捉手段として残る。現ベスト=03_04b Public 0.855 / Private 0.871(06-12 以降更新なし)。
+
+| 優先 | kernel dir | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | `04_R2_routing_offline` | 確率平均(m2+Qwen)は信号不要で相補性を捕捉する | cdeotte MAP@3 baseline+2SE(≈0.650)超なら次段階へ | ✅ 完了(07-06): **FAIL** — 最良 w=0.5 で 0.6354(+0.0154)、閾値 0.6543 未達。ensemble 不採用 |
+| 2 | `04_DA1_data_augment` | cdeotte held-out で m2 を追加学習しデータ希少を打破 | reader 精度向上の可能性。04_01c で 160問 FT 頭打ちの前例あり、探索的 | 🟡 push済(07-06 v1)、完了待ち |
+| 3 | `04_ENS_ensemble_submit` | 優先1 が有望なら強 m2 上で確率平均を test 提出 | LB 0.871 超の確認 | ❌ 中止(優先1 FAIL のため) |
+
+**push/submit 見積り**: push 1(DA1)済 / submit 0。ENS は ensemble 不成立で中止。
+
 ---
 
 ## 🔄 中断 → 再開手順
