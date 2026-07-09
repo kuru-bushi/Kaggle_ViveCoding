@@ -21,6 +21,13 @@
 >   - **adjudicator=cdeotte in-corpus サブセット**（相対ランキング用・勝者は LB 確認）。絶対値は LB 非較正(71% ＜ LB87%)。
 >   - **corpus 据え置き**: 全体の検索漏れ63%は coverage-gap アーティファクト(g-ronimo同型)で host LB に非転移。
 > - **次=04_01 reader（強い reader 本命 + long-context 副次）**。ModernBERT/Qwen を Kaggle dataset 化して MCQ head fine-tune→cdeotte in-corpus で相対ランキング→勝者 LB。現ベスト=03_04b 0.855/0.871。
+>
+> **週次結果 2026-07-06週（日次回収 07-08/07-09）**:
+> - **04_DA1 data augment COMPLETE（wall 486分, 回収07-08）**: official-160→cdeotte-5160 で m2 を追加学習。adjudicator MAP@3 = **baseline 0.6196 → augmented 0.7176（+0.098）**。**ただし home-advantage bias（cdeotte train→cdeotte eval）が不可分**。LB 転移は未検証。
+> - **04_R2b ensemble offline 分析完了（n=800 共通問題, 回収07-08）**: m2 MAP@3=0.6200, Qwen=0.5421, **確率平均 ensemble=0.6356（+0.016≈0.9SE）**。+2SE 閾値(0.654)未達 → **ENS 不採用**。
+> - **04_ENS: 不実施**（R2b 分析で閾値未達のため drop）。
+> - **07-09**: 未回収 kernel なし・submit 0本・push 0本。07-06 週次計画の全3件完了/drop。次週計画待ち。
+> - **次の一手**: DA1 の +0.098 が bias 除外後も有効かを LB で検証する submit kernel を設計し、次週の計画に入れる。
 
 > 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
 > - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
