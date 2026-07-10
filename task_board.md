@@ -208,3 +208,10 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+### 📅 日次実行ログ 2026-07-10
+
+- **回収**: 対象なし（DA1 は 07-08 に回収済み、R2b は既回収済み、running kernel なし）
+- **submit**: 候補なし（DA1/R2b は診断 kernel で submission.csv なし。最終 submit は 06-12 の 03_04b = Pub 0.855 / Pri 0.871）
+- **push**: 対象なし（07-06 週次計画の 3 件は全て完了/drop 済み）
+- **次の一手**: DA1 の data augment (+0.098 cdeotte) が LB に転移するかを検証する submit kernel の設計。次週計画（07-13 週）で扱う
