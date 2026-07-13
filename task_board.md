@@ -26,6 +26,20 @@
 > - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
 > - **03_07 corpus (F1)**: ゲート=official recall@50 一本。STEM baseline 確定（公式 r@50=**0.945**, g-ronimo 0.283 / gate-A と整合）。**full-wiki(bwandowando 20230801, 17.87M chunk) は 3度 push して全て OOM**（v1 glob bug→v2 全texts保持 Killed→v3 streaming build でも 800万chunk で Killed。ngram(1,2) nnz≈400 で TF-IDF 行列 ~80GB > 30GB RAM＝materialize 方式は原理的に不可）。実測には streaming-retrieval 書き直しが必要。詳細 `report/03/03_07_corpus.md`。**期待値低**（STEM 0.945 で伸びしろ最大5.5%・希釈リスク・第1段は非律速[03_05]）。→ **ユーザー判断待ち（streaming 書き直して実測 vs Cycle03 締め）**。
 > - **submit 集計**: 03_05=**0本**（washout）/ 03_07=**0本**（OOM 測定不能）。残り最終(1本)のみ。本日(06-15)submit枠=5/5 空き。**現ベスト確定=03_04b Public 0.855 / Private 0.871**。
+> - **週次計画 07-06 完了(07-08)**: R2b ensemble +0.016<2SE → ENS不採用。DA1 adj+0.098(bias付) → LB検証が次週の最優先。
+> - **週次計画 07-13 作成(07-13)**: DA1 の LB 検証(04_ENS_augmented_submit)が本命。
+
+## 週次計画 2026-07-13
+
+| 優先 | kernel dir | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | `kaggle/04_ENS_augmented_submit` | DA1 の adj+0.098 は分布バイアスを差し引いても LB で残る | LB 0.871超(バイアス半減でも+0.05相当) | 未実施 |
+| 2 | `kaggle/04_DA2_augment_ablation` | 学習量(1k/2k/5k)・エポック数の最適点が存在する | DA1 LB成功時のfollow-up | 未実施(優先1の結果次第) |
+| 3 | (Cycle 05 準備) | DA1 LB不成立なら新reader世代(ModernBERT 8K等)へ | reader-miss根本解消 | 未実施(優先1の結果次第) |
+
+- push予定: 1〜2回(ENS submit kernel + 必要に応じて修正)
+- submit予定: 1回(ENS augmented submit)
+- GPU見積: ENS ~2h(推論のみ、学習は DA1 と同一構成を in-kernel で再学習)
 
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
