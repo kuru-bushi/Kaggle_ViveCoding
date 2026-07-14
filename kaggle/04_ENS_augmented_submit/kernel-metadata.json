@@ -1,0 +1,19 @@
+{
+  "id": "kunihiro1997/llm-science-exam-04-ens-augmented-submit",
+  "title": "LLM Science Exam 04 ENS augmented submit",
+  "code_file": "04_ENS_augmented_submit.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "nags98/openassistantreward-model-deberta-v3-large-v2",
+    "mbanaei/all-paraphs-parsed-expanded",
+    "ktgiahieu/bge-reranker-v2-m3",
+    "cdeotte/60k-data-with-context-v2"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

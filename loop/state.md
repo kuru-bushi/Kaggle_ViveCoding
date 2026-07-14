@@ -1,0 +1,1 @@
+- 2026-07-14 日次実行: 回収=04_ENS_v1(COMPLETE wall=711min MAP@3=1.0 submit不可§4-2) / submit=なし / push=04_ENS_v2(train512/infer1024分離で高速化)

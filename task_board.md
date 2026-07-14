@@ -186,6 +186,12 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+### 📋 日次実行ログ (Cycle 04 自動運転)
+
+| 日 | 回収 | submit | push | 備考 |
+|---|---|---|---|---|
+| 2026-07-14 | 04_ENS v1 COMPLETE wall=711min MAP@3=1.0 | ❌ スキップ(711min≒720min上限→§4-2) | 04_ENS v2 push済(train_len=512/infer_len=1024に分離で高速化) | v1は学習もmax_len=1024→711minで提出不可。v2で学習512に変更、推定~350min |
+
 ---
 
 ## 🔄 中断 → 再開手順
