@@ -9,23 +9,22 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
+**Cycle 04 — データ拡張(DA1)が LB で大成功。次は DA2 ablation。**
 
-> 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
-> - **進め方**: 04_00 診断(失敗モード×確信度, push1) → 04_01a reader世代差(push2/sub1)・04_01b context深さ4水準(push4/sub2)・04_01c fine-tune grid(push2/sub1) → 04_02 希釈チェック(push0) →〔希釈ありなら〕04_03 routing(τ offline掃引, push1/sub2) → 最終確認(sub1)。**合計: 基本 push9/submit5、routingまで push10/submit7**。
-> - **「調整は十分に」×「GPU週30h」両立**: retrieval pool を dataset 化し再利用／routing τ は offline 掃引(追加pushゼロ)／04_00 が示す律速レバーに集中(全grid機械回しせず枝刈り)／反復は浅く・最良のみ 8k 確定 → 実GPU ~15-20h/週目標。
-> - **04_00 診断 完了(2026-06-17, wall140分)＝結果は「LB律速を断定不能」**（`report/04/04_00_diagnostic.md`）。official-40 飽和(誤答1問=上位漏れ・診断不能)／g-ronimo 検索漏れ75%だが分布外で非転移。唯一の示唆: STEM proxy 上で **reader-miss=0・retrieval-miss=0**＝強reader/corpus は proxy 伸びしろ0、動くのは上位漏れ=long-context のみ。**val↔LBギャップ(0.99 vs 0.871)を飽和val が捉えられず**。
-> - **含意**: ①reader世代差(04_01a)は proxy 支持なし ②long-context 試行には ModernBERT が必須(m2は~1024上限)で 04_01a は 04_01b の前提＝結合 ③ModernBERT の価値は「賢さ」でなく「長context の乗り物」。
-> - **measurement-first 成功(2026-06-17, 04_00b wall66分)**: cdeotte held-out 2000問で **非飽和な STEM val を獲得**（MAP@3=0.6216・誤答1047件）。`report/04/04_00_diagnostic.md`。
->   - **本命レバー確定=強い reader**: coverage 統制した in-corpus(1341問)で **読解ミス67%が最大**・上位漏れ33%。official-40 飽和で見えなかった信号を非飽和データで初支持。
->   - **adjudicator=cdeotte in-corpus サブセット**（相対ランキング用・勝者は LB 確認）。絶対値は LB 非較正(71% ＜ LB87%)。
->   - **corpus 据え置き**: 全体の検索漏れ63%は coverage-gap アーティファクト(g-ronimo同型)で host LB に非転移。
-> - **次=04_01 reader（強い reader 本命 + long-context 副次）**。ModernBERT/Qwen を Kaggle dataset 化して MCQ head fine-tune→cdeotte in-corpus で相対ランキング→勝者 LB。現ベスト=03_04b 0.855/0.871。
+> **🏆 新記録: 04_ENS_v2 augmented = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。旧最高 03_04b 0.855/0.871 から **Public +0.016 / Private +0.001**。
+> - **構成**: augmented(off160+cde5000) train_len=512 infer_len=1024 reranker=q_prompt top_k=5, wall=329min, official_val MAP@3=0.9750
+> - **DA1 の成果**: cdeotte 5000問でデータ拡張 → adjudicator MAP@3 が 0.620→0.718（+0.098）。LB でも明確に改善を確認。
+> - **次のステップ**: DA2 ablation（学習量 1k/2k/5k・エポック数の最適点探索）。カーネル未作成のため週次計画で準備。
+> - 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。routing 実験は完了（hard routing 不成立、確率 ensemble も閾値未達）。
 
-> 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
-> - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
-> - **03_07 corpus (F1)**: ゲート=official recall@50 一本。STEM baseline 確定（公式 r@50=**0.945**, g-ronimo 0.283 / gate-A と整合）。**full-wiki(bwandowando 20230801, 17.87M chunk) は 3度 push して全て OOM**（v1 glob bug→v2 全texts保持 Killed→v3 streaming build でも 800万chunk で Killed。ngram(1,2) nnz≈400 で TF-IDF 行列 ~80GB > 30GB RAM＝materialize 方式は原理的に不可）。実測には streaming-retrieval 書き直しが必要。詳細 `report/03/03_07_corpus.md`。**期待値低**（STEM 0.945 で伸びしろ最大5.5%・希釈リスク・第1段は非律速[03_05]）。→ **ユーザー判断待ち（streaming 書き直して実測 vs Cycle03 締め）**。
-> - **submit 集計**: 03_05=**0本**（washout）/ 03_07=**0本**（OOM 測定不能）。残り最終(1本)のみ。本日(06-15)submit枠=5/5 空き。**現ベスト確定=03_04b Public 0.855 / Private 0.871**。
+## 日次実行ログ
+
+| 日 | 回収 | submit | push | 備考 |
+|---|---|---|---|---|
+| 2026-07-19 | 04_ENS v2 COMPLETE wall=329min val=0.975 / 04_DA1 COMPLETE adj=0.718 | — (既提出 07-15) | なし(DA2 カーネル未作成) | ENS v2 = **新記録 Pub0.871/Pri0.873**。DA1/ENS 出力回収完了 |
+| 2026-07-15 | — | 04_ENS_v2 submit → Pub0.871/Pri0.873 | — | 新記録確定 |
+| 2026-07-14 | 04_ENS v1 COMPLETE wall=711min | ❌ スキップ(711min≒720min上限→§4-2) | 04_ENS v2 push済(train_len=512で高速化) | v1は学習もmax_len=1024→711minで提出不可 |
+| 2026-07-13 | — | — | 04_ENS v1 push済 | 週次計画 07-13 作成 |
 
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
@@ -63,10 +62,11 @@
 - **submit 完了ごとに report 作成**（`report/03/03_NN_*.md`、§7-bis の5列表を再掲）。
 - Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
 
-### これまでの確定結果（Cycle 01/02/03 サマリ）
-- **🏆 現在の単一最高 = 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。旧最高 03_02 token256/len1024(no-reranker, 0.847/0.863)を両 LB で +0.008 更新。
-  - **機序**: reranker は max_len512 では効かない(0.840<0.847)が、**max_len1024 とセットで初めて最高**。reranker が運ぶ有用 passage を reader が 1024 token で読み切れて効く。rerank クエリは query=prompt(質問のみ)が必須(query=full は逆効果 0.791)。
-- 旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
+### これまでの確定結果（Cycle 01/02/03/04 サマリ）
+- **🏆 現在の単一最高 = 04_ENS_v2 augmented(off160+cde5000) = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。旧最高 03_04b(0.855/0.871)から **Public +0.016 / Private +0.001**。
+  - **機序**: cdeotte held-out 5000問でデータ拡張(160→5160問)。adjudicator MAP@3 が 0.620→0.718(+0.098)。train_len=512 / infer_len=1024 / reranker q=prompt / top_k=5。wall=329min。
+- 旧最高: 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871（ref 53593464, 2026-06-12）。
+- 旧旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
 - 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
 - 03_02: max_len 1024>512(LB+0.018), chunk token256>paragraph(LB+0.009)。**val(公式40・g-ronimo)は小効果を見落とす→LB が最終審**。
 - **済**: Step 0 純 RAG 効果 +0.1167（max_len 統制）。
