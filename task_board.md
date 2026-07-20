@@ -201,6 +201,25 @@
 
 ---
 
+## 週次計画 2026-07-20
+
+**前週実績**: 04_ENS_v2 submit → Public 0.871 / Private 0.873（新記録）。DA1 出力回収完了。GPU 17.3h 消費(うち ENS v1 11.9h は時間超過で浪費)。
+
+| 優先 | 実験(kernel dir) | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | `kaggle/04_DA2_augment_ablation` | 学習データ量に最適点がある（5000問が最適とは限らない）。1k/2k/5k で adj を比較 | 最適データ量を特定。push1/submit0。~5-6h | 未実施(kernel 作成済) |
+| 2 | `04_ENS2_optimized_submit` | DA2 で最適量が DA1(5k) と異なれば、最適構成で LB 更新 | LB 0.873 超。push1/submit1。DA2 結果次第 | 未実施(DA2 結果待ち) |
+| 3 | (Cycle 05 スコープ調査) | Private +0.001 の小ささは m2 の限界を示唆。reader 世代更新が必要 | ModernBERT 8K 等の実現性調査。push0/submit0 | 未実施 |
+
+**push 合計見積: 1〜2回 / submit 合計見積: 0〜1回**
+
+注意:
+- 優先1 の DA2 は retrieval を全条件で共有し、baseline/1k/2k/5k の4条件を1 push で比較
+- 優先2 は優先1 で DA1(5000問)以外に最適点が見つかった場合のみ実施
+- 優先3 は DA2 の結果に関わらず、Cycle 04 終了後の方向を定めるための調査
+
+---
+
 ## 📝 メモ (現サイクル特有の留意)
 
 - **参照ドキュメント追加 (2026-06-01)**: `knowledge/13_rag_vs_graphrag_decision_guide.md`（RAG vs Graph RAG の判断基準・Anthropic はフローチャート未公開を明記・本タスクは素の RAG が正解）/ `knowledge/14_llm_model_selection_and_our_reader.md`（LLM/MCQ reader 選定基準＋現 reader の課題と改善）。retrieval/モデル選定で迷ったら参照。
