@@ -63,8 +63,23 @@
 - **submit 完了ごとに report 作成**（`report/03/03_NN_*.md`、§7-bis の5列表を再掲）。
 - Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
 
-### これまでの確定結果（Cycle 01/02/03 サマリ）
-- **🏆 現在の単一最高 = 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。旧最高 03_02 token256/len1024(no-reranker, 0.847/0.863)を両 LB で +0.008 更新。
+### 日次回収 2026-07-21
+
+**回収済み kernel（全 COMPLETE）:**
+
+| kernel | push日 | wall | 主結果 | submit |
+|---|---|---|---|---|
+| 04_DA2_augment_ablation | 07-20 | 699min | ablation: baseline MAP@3=0.621 / aug1000=0.665 / aug2000=0.696 / aug5000=0.724（単調改善） | なし（ablation only） |
+| 04_ENS_augmented_submit | 07-14 | 329min | aug5000+reranker+len1024, official val=0.975 | ✅ 07-15 submit済: **Public 0.871 / Private 0.873**（ref 54706866） |
+| 04_DA1_data_augment | 07-06 | — | 出力回収済（data/tmp/04_DA1_out/） | なし |
+
+**submit 判定**: ENS v2 は 07-15 に既提出済み。DA2 は ablation only（submission.csv なし）。本日の submit なし。
+**push**: 週次計画の全実験が完了済み。新規 push なし。
+
+### これまでの確定結果（Cycle 01/02/03/04 サマリ）
+- **🏆 現在の単一最高 = 04_ENS_v2 augmented(off160+cde5000)+reranker(q=prompt)+len1024 = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。旧最高 03_04b(0.855/0.871)を Public+0.016/Private+0.001 更新。
+  - **機序**: cdeotte held-out 5000問の data augmentation で reader 精度が大幅向上（adjudicator MAP@3: 0.621→0.724, +0.104）。Cycle03 確定のRAG構成（reranker q=prompt + len1024）はそのまま。
+- 旧最高: 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871（ref 53593464, 2026-06-12）。
   - **機序**: reranker は max_len512 では効かない(0.840<0.847)が、**max_len1024 とセットで初めて最高**。reranker が運ぶ有用 passage を reader が 1024 token で読み切れて効く。rerank クエリは query=prompt(質問のみ)が必須(query=full は逆効果 0.791)。
 - 旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
 - 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
