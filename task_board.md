@@ -201,6 +201,12 @@
 
 ---
 
+## 日次実行ログ
+
+- **2026-07-22**: no-op。DA2回収済(07-21, baseline0.621/1k=0.665/2k=0.696/5k=0.724, 5000問最適)。submit候補なし(DA2診断のみ・ENS2不要=5000最適は現行ENS v2と同一)。push対象なし(07-20週次計画全完了)。最新LB=04_ENS_v2 Pub0.871/Pri0.873。次=07-27週次計画(Cycle05スコープ)。
+
+---
+
 ## 📝 メモ (現サイクル特有の留意)
 
 - **参照ドキュメント追加 (2026-06-01)**: `knowledge/13_rag_vs_graphrag_decision_guide.md`（RAG vs Graph RAG の判断基準・Anthropic はフローチャート未公開を明記・本タスクは素の RAG が正解）/ `knowledge/14_llm_model_selection_and_our_reader.md`（LLM/MCQ reader 選定基準＋現 reader の課題と改善）。retrieval/モデル選定で迷ったら参照。
