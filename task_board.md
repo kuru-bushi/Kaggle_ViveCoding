@@ -208,3 +208,24 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+## 日次実行ログ 2026-07-26
+
+**回収**: 全 kernel COMPLETE・回収済み。未回収なし。
+- 04_DA1(07-06 push): COMPLETE・回収済み
+- 04_ENS_v2(07-14 push・07-15 submit): COMPLETE・**🏆 新記録 Public 0.871 / Private 0.873** (ref 54706866)
+- 04_DA2(07-20 push): COMPLETE・回収済み
+
+**DA2 ablation 結果(wall=699min)**:
+
+| condition | n_train | off MAP@3 | adj MAP@3 | adj delta |
+|---|---|---|---|---|
+| baseline(160) | 160 | 0.9875 | 0.6208 | +0.0000 |
+| aug(1000) | 1160 | 0.9750 | 0.6648 | +0.0441 |
+| aug(2000) | 2160 | 0.9875 | 0.6963 | +0.0756 |
+| aug(5000) | 5160 | 0.9875 | 0.7244 | +0.1037 |
+
+- **結論**: データ量は単調増加で改善。aug(5000) が最良。DA1/ENS_v2 は既に 5000 で構築済みのため ENS2 は不要。
+- **submit**: なし(DA2 は ablation-only)。
+- **push**: なし(07-20 週次計画完了・未準備 kernel 無し)。
+- **現ベスト = 04_ENS_v2 Public 0.871 / Private 0.873**。次の週次計画が必要。
