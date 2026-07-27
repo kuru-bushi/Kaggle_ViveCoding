@@ -201,6 +201,22 @@
 
 ---
 
+## 週次計画 2026-07-27
+
+**背景**: DA2 ablation で adj 上は 5000 最良(単調増加・未飽和)を確認。ただし adj +0.104 → Private +0.001 と adj-LB 較正ギャップが深刻。adj のランキングが LB に転移するか未検証。
+
+**先週計画の処理**: DA2 ✅完了 / ENS2 void(DA2最良=DA1=既提出) / Cycle05 carried。
+
+| kernel dir 予定名 | 仮説 | 期待効果 | 実施状況 | push数 | submit数 |
+|---|---|---|---|---|---|
+| `04_DA3_calibration_test` | adj ランキング(5000>2000)が LB に転移する | LB(2000) vs LB(5000) で adj 予測力を較正 | ⬜ 未実施 | 1 | 1 |
+| (Cycle 05 scoping) | m2 ceiling 到達。reader 更新が次 | ModernBERT 8K 実現可能性調査 | ⬜ 未実施 | 0 | 0 |
+| `04_DA2_epoch_tune` | eval loss ep3 未収束。epoch/LR で改善余地 | adj 上の改善。LB 転移は不明 | ⬜ 未実施 | 1 | 0 |
+
+合計: push 2 / submit 1。submit は DA3 の 1 本のみ(adj 較正の決定実験)。
+
+---
+
 ## 📝 メモ (現サイクル特有の留意)
 
 - **参照ドキュメント追加 (2026-06-01)**: `knowledge/13_rag_vs_graphrag_decision_guide.md`（RAG vs Graph RAG の判断基準・Anthropic はフローチャート未公開を明記・本タスクは素の RAG が正解）/ `knowledge/14_llm_model_selection_and_our_reader.md`（LLM/MCQ reader 選定基準＋現 reader の課題と改善）。retrieval/モデル選定で迷ったら参照。

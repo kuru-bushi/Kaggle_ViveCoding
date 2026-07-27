@@ -1,0 +1,18 @@
+{
+  "id": "kunihiro1997/llm-science-exam-04-da3-calibration-test",
+  "title": "LLM Science Exam 04 DA3 calibration test",
+  "code_file": "04_DA3_calibration_test.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "competition": "kaggle-llm-science-exam",
+  "dataset_sources": [
+    "cdeotte/60k-data-with-context-v2",
+    "kunihiro1997/llm-science-exam-reranker-weights"
+  ],
+  "kernel_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}
