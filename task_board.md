@@ -208,3 +208,17 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+---
+
+## 📅 日次実行ログ
+
+### 2026-07-28
+
+- **回収**: push済み未回収の実験なし（DA2 は 07-27 週次レポートで回収済み）
+- **submit**: なし（DA3 の結果待ち）
+- **push**: `04_DA3_calibration_test` v2 を push（v1 はデータセットソース不備で再push）
+  - 内容: aug-2000 で m2 学習 → LB 提出用 submission.csv 生成（ENS_v2 の aug-5000 との比較用）
+  - GPU: NvidiaTeslaT4、見込み 3-5h
+  - kernel ref: `kunihiro1997/llm-science-exam-04-da3-calibration-test` v2
+  - 実施状況: push済み・完了待ち（回収は翌日の日次タスク）
