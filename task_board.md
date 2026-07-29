@@ -186,6 +186,30 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+## 日次実行ログ (自動タスク)
+
+### 2026-07-29
+
+**回収**:
+- ✅ `04_DA3_calibration_test` (push 07-28, COMPLETE wall=350min): 出力回収済み → `data/tmp/04_DA3_out/`
+  - config: augmented(off160+cde2000) max_len=1024 reranker=q_prompt top_k=5
+  - official val MAP@3 = 0.975 (n=40)
+  - submission.csv 生成: 200行、正常
+  - エラーなし
+
+**submit 判定**:
+- ⏸ DA3 submit **保留**: 較正テスト目的（adj ランキングの LB 予測力検証）であり本命ではない。task_board の自律 submit 授権（04_R4 のみ）の範囲外。ユーザー判断に委ねる
+- 最終 submit: 07-15 04_ENS_v2 ref 54706866 (Pub 0.871 / Pri 0.873) — 14日前
+
+**push**:
+- 🚫 push なし: DA3 submit 結果待ちで次実験の判断不可（週次計画 07-27: DA3 LB 結果次第で DA 軸継続 or Cycle 05 移行）
+
+**Kaggle kernel 全件状態** (確認済み):
+- `04_DA3_calibration_test`: COMPLETE (07-28, 350min) — 回収済み
+- `04_DA2_augment_ablation`: COMPLETE (07-20, 699min) — 回収済み(04_DA2_out)
+- `04_DA1_data_augment`: COMPLETE (07-06) — 回収済み(04_DA1_out)
+- `04_ENS_augmented_submit`: COMPLETE (07-14) — submit 済み(ref 54706866)
+
 ---
 
 ## 🔄 中断 → 再開手順
