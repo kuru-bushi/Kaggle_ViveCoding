@@ -186,6 +186,17 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+## 日次実行ログ 2026-07-30
+
+**回収**: 対象なし（04_DA3 は 07-29 に回収済み: wall=350min, off val=0.975, config=augmented(off160+cde2000) max_len=1024）
+**submit**: なし（DA3 は較正テスト目的であり「本命」ではない。07-29 の agent も保留判断。迷ったら submit しない原則に従い持ち越し）
+**push**: `04_DA2_epoch_tune` v1 push済み（07-27 週次計画の残り実験）
+  - 仮説: DA2 eval loss が ep3 で未収束。ep5 で adj 改善するか
+  - 2条件: ep5/lr1e-5, ep5/lr5e-6（ep8 は単独で ~11h の 12h 上限リスクにより除外）
+  - 10h 安全タイマー付き。submit なし（診断のみ）
+**最新 LB**: 04_ENS_v2 Public 0.871 / Private 0.873（ref 54706866, 2026-07-15）
+**last_submission**: 2026-07-15（15日前）
+
 ---
 
 ## 🔄 中断 → 再開手順
