@@ -208,3 +208,21 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+## 日次実行ログ
+
+### 2026-07-31 (自動)
+
+**回収**(3件 COMPLETE):
+
+| kernel | lastRunTime | wall | 主結果 | submission.csv |
+|---|---|---|---|---|
+| `04_DA2_augment_ablation` | 07-20 | 699min | adj MAP@3: base=0.621 / aug1k=0.665 / aug2k=0.696 / aug5k=0.724 (単調増加) | なし(diagnostic) |
+| `04_DA2_epoch_tune` | 07-30 | 704min | ep5/lr1e-05: adj=0.713 (ep3=0.724 より劣化, -0.011)。1条件スキップ(wall limit) | なし(diagnostic) |
+| `04_DA3_calibration_test` | 07-28 | 350min | aug2000, max_len=1024, official val=0.975 | あり(adj-LB較正テスト用) |
+
+**submit**: なし。DA3 は adj-LB 較正テスト(本命ではない)。DA2 は diagnostic only。迷ったので持ち越し。
+
+**push**: なし。現週次計画(07-27)の全実験が完了済み。次の週次計画待ち。
+
+**現ベスト**: 04_ENS_v2 Public **0.871** / Private **0.873** (ref 54706866, 2026-07-15)
