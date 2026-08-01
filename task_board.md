@@ -9,18 +9,24 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
+**Cycle 04 — Data Augmentation + Ensemble。現ベスト 04_ENS_v2 = Public 0.871 / Private 0.873（2026-07-15 submit）。**
 
-> 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
-> - **進め方**: 04_00 診断(失敗モード×確信度, push1) → 04_01a reader世代差(push2/sub1)・04_01b context深さ4水準(push4/sub2)・04_01c fine-tune grid(push2/sub1) → 04_02 希釈チェック(push0) →〔希釈ありなら〕04_03 routing(τ offline掃引, push1/sub2) → 最終確認(sub1)。**合計: 基本 push9/submit5、routingまで push10/submit7**。
-> - **「調整は十分に」×「GPU週30h」両立**: retrieval pool を dataset 化し再利用／routing τ は offline 掃引(追加pushゼロ)／04_00 が示す律速レバーに集中(全grid機械回しせず枝刈り)／反復は浅く・最良のみ 8k 確定 → 実GPU ~15-20h/週目標。
-> - **04_00 診断 完了(2026-06-17, wall140分)＝結果は「LB律速を断定不能」**（`report/04/04_00_diagnostic.md`）。official-40 飽和(誤答1問=上位漏れ・診断不能)／g-ronimo 検索漏れ75%だが分布外で非転移。唯一の示唆: STEM proxy 上で **reader-miss=0・retrieval-miss=0**＝強reader/corpus は proxy 伸びしろ0、動くのは上位漏れ=long-context のみ。**val↔LBギャップ(0.99 vs 0.871)を飽和val が捉えられず**。
-> - **含意**: ①reader世代差(04_01a)は proxy 支持なし ②long-context 試行には ModernBERT が必須(m2は~1024上限)で 04_01a は 04_01b の前提＝結合 ③ModernBERT の価値は「賢さ」でなく「長context の乗り物」。
-> - **measurement-first 成功(2026-06-17, 04_00b wall66分)**: cdeotte held-out 2000問で **非飽和な STEM val を獲得**（MAP@3=0.6216・誤答1047件）。`report/04/04_00_diagnostic.md`。
->   - **本命レバー確定=強い reader**: coverage 統制した in-corpus(1341問)で **読解ミス67%が最大**・上位漏れ33%。official-40 飽和で見えなかった信号を非飽和データで初支持。
->   - **adjudicator=cdeotte in-corpus サブセット**（相対ランキング用・勝者は LB 確認）。絶対値は LB 非較正(71% ＜ LB87%)。
->   - **corpus 据え置き**: 全体の検索漏れ63%は coverage-gap アーティファクト(g-ronimo同型)で host LB に非転移。
-> - **次=04_01 reader（強い reader 本命 + long-context 副次）**。ModernBERT/Qwen を Kaggle dataset 化して MCQ head fine-tune→cdeotte in-corpus で相対ランキング→勝者 LB。現ベスト=03_04b 0.855/0.871。
+> **Cycle 04 経緯**: Self-Route 診断(04_00/00b) → reader 差替え不可(04_01) → routing は hard routing 不成立(04_R0-R2) → **データ拡張(DA)** に転換。DA2 ablation で cdeotte 5000 問追加の効果を確認(adj +0.104) → 04_ENS_v2 で LB 新ベスト達成。
+>
+> **直近実験結果（2026-08-01 回収）**:
+> - **04_DA2_epoch_tune (7/30 push, COMPLETE)**: ep5/lr1e-5 は adj MAP@3=0.7128（ep3 baseline 0.724 比 **-0.011**）。**epoch 増加は過学習で逆効果**。wall=704min でヒット（1/2 条件のみ実行）。submit なし（diagnostic）。
+> - **04_DA3_calibration_test (7/28, COMPLETE)**: off160+cde2000, official MAP@3=0.9750, wall=350min。submission.csv あり。ただし DA2 ablation で cde5000 > cde2000 確定のため、現ベスト(cde5000, 0.873)より劣る見込み → **submit 見送り**。
+> - **04_DA2_augment_ablation (7/20, COMPLETE)**: baseline(160)→aug5000(5160) で adj MAP@3 が 0.621→0.724（+0.104）。データ量と adj は単調増加。
+>
+> **DA2 ablation サマリ**:
+> | condition | n_train | adj MAP@3 | adj delta |
+> |---|---|---|---|
+> | baseline(160) | 160 | 0.6208 | — |
+> | aug(1000) | 1160 | 0.6648 | +0.044 |
+> | aug(2000) | 2160 | 0.6963 | +0.076 |
+> | aug(5000) | 5160 | 0.7244 | +0.104 |
+>
+> **🏆 現在の単一最高 = 04_ENS_v2 augmented(off160+cde5000) = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。旧最高 03_04b (0.855/0.871) を更新。
 
 > 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
 > - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
@@ -64,8 +70,8 @@
 - Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
 
 ### これまでの確定結果（Cycle 01/02/03 サマリ）
-- **🏆 現在の単一最高 = 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。旧最高 03_02 token256/len1024(no-reranker, 0.847/0.863)を両 LB で +0.008 更新。
-  - **機序**: reranker は max_len512 では効かない(0.840<0.847)が、**max_len1024 とセットで初めて最高**。reranker が運ぶ有用 passage を reader が 1024 token で読み切れて効く。rerank クエリは query=prompt(質問のみ)が必須(query=full は逆効果 0.791)。
+- **🏆 現在の単一最高 = 04_ENS_v2 augmented(off160+cde5000) train_len=512 infer_len=1024 reranker=q_prompt top_k=5 = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。旧最高 03_04b (0.855/0.871) を +0.016/+0.002 更新。
+  - **機序**: cdeotte の MMLU 5000 問で train データを 160→5160 に拡張。DA2 ablation で adj MAP@3 が単調増加（+0.104@5000）。epoch=3, lr=1e-5 が最適（ep5 は過学習で -0.011）。
 - 旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
 - 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
 - 03_02: max_len 1024>512(LB+0.018), chunk token256>paragraph(LB+0.009)。**val(公式40・g-ronimo)は小効果を見落とす→LB が最終審**。
