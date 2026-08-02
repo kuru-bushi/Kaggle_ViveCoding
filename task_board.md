@@ -63,8 +63,11 @@
 - **submit 完了ごとに report 作成**（`report/03/03_NN_*.md`、§7-bis の5列表を再掲）。
 - Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
 
-### これまでの確定結果（Cycle 01/02/03 サマリ）
-- **🏆 現在の単一最高 = 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。旧最高 03_02 token256/len1024(no-reranker, 0.847/0.863)を両 LB で +0.008 更新。
+### これまでの確定結果（Cycle 01/02/03/04 サマリ）
+- **🏆 現在の単一最高 = 04_ENS_v2 augmented(off160+cde5000) = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。旧最高 03_04b(0.855/0.871) を Pub+0.016/Pri+0.001 更新。
+- 04_DA3 calibration(aug-2000) submitted 2026-08-02 (ref 55174517, PENDING)。adj較正実験。
+- 04_DA2 epoch tune: ep5/lr1e-5 adj=0.7128 < baseline ep3 adj=0.724。epoch増は逆効果。
+- 旧最高: 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871（ref 53593464, 2026-06-12）。
   - **機序**: reranker は max_len512 では効かない(0.840<0.847)が、**max_len1024 とセットで初めて最高**。reranker が運ぶ有用 passage を reader が 1024 token で読み切れて効く。rerank クエリは query=prompt(質問のみ)が必須(query=full は逆効果 0.791)。
 - 旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
 - 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
