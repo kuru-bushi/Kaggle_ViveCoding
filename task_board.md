@@ -208,3 +208,33 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+---
+
+## 週次計画 2026-08-03
+
+### 状況サマリ
+
+Cycle 04 DA(データ拡張)軸の最終段階。今週は DA2 epoch tune(ep5 過学習で棄却)と DA3 較正テスト(aug-2000 LB submit=PENDING)を実施。新規 LB 更新なし(04_ENS_v2 Pub0.871/Pri0.873 が 3 週継続)。DA3 LB 着地が adj-LB 較正の決定実験であり、その結論で Cycle 04 完了 or 追加 DA 投資を判断する。
+
+**現ベスト**: 04_ENS_v2 Public **0.871** / Private **0.873**(ref 54706866, 2026-07-15)。
+
+### 来週の実験候補(優先度順・最大3件)
+
+| 優先 | kernel dir / 作業名 | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | DA3 LB 回収 + 判定(push/submit 不要) | adj ランキング(5000>2000)が LB に転移するなら LB(2000) < 0.871。同等なら adj は DA 軸で非予測的 | Cycle 04 DA 軸の最終結論。DA 閉鎖 or 追加投資を判断 | 未実施(PENDING 回収待ち) |
+| 2 | Cycle 05 スコーピング(push/submit 不要) | m2 の Private +0.001 は reader 性能限界。ModernBERT 8K + 大規模学習データが次の突破口 | reader 更新の実現可能性調査(model card 確認・Kaggle dataset 有無・fine-tune コスト) | 未実施 |
+| 3 | `05_01_reader_baseline`(条件付き) | DA3 で DA 軸を閉じた場合、ModernBERT-large を aug-5000 で学習し m2 との差を測定 | adj で m2(0.724) を上回るか。push1/submit0 | 未実施(DA3 結論待ち) |
+
+**push/submit 合計見積り**: push 0-1, submit 0。優先度 1・2 は分析のみ。優先度 3 は条件付き。
+
+### 依存関係
+
+```
+DA3 LB 回収(ref 55174517, PENDING)
+    ↓
+adj-LB 較正判定
+    ├── 較正成立(LB(2000) < 0.871) → 追加 DA 検討(radek1 6.5k 等)
+    └── 較正不成立(LB(2000) ≈ 0.871) → DA 軸閉鎖 → Cycle 05 スコーピング → 05_01 着手
+```
