@@ -208,3 +208,34 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+---
+
+## 日次実行 2026-08-03
+
+### 回収: DA3 LB 着地（ref 55174517）
+
+DA3 calibration test (aug-2000) の LB が到着。PENDING → COMPLETE:
+
+| 設定 | adj MAP@3 | Public LB | Private LB | ref |
+|---|---|---|---|---|
+| aug-2000 (DA3) | 0.696 ±0.010 | **0.861** | **0.872** | 55174517 |
+| aug-5000 (ENS_v2, 現ベスト) | 0.724 ±0.010 | **0.871** | **0.873** | 54706866 |
+
+**adj-LB 較正結果**:
+- **方向**: 一致（adj: 5000 > 2000, LB: 5000 > 2000）→ adj ランキングは LB に転移する
+- **圧縮**: adj delta +0.028 → LB delta Pub +0.010 / Pri +0.001。LB での差は adj の 1/3〜1/28 に圧縮
+- **結論**: adj は方向的に予測的だが、DA 軸の LB 上積みは微小（Private +0.001）。**DA 軸は LB で頭打ち → 閉鎖推奨**
+
+### submit 判定
+
+DA3 Pub 0.861 < 現ベスト 0.871 → 新規 submit 不要。本日は submit なし。
+
+### push 判定
+
+週次計画の優先度:
+1. ✅ DA3 LB 回収 + 判定 — 完了（上記）
+2. ⏸ Cycle 05 スコーピング — 分析のみ（push 不要）。DA3 結論=DA 軸閉鎖が確定したので次回実施可
+3. ⏸ `05_01_reader_baseline` — kernel 未作成。DA 軸閉鎖は確定したが、Cycle 05 スコーピング（ModernBERT 実現可能性調査）が先。次回の週次計画 or 対話セッションで kernel 作成
+
+**本日 push: 0 件**（次の push 対象 kernel がまだ存在しない）
