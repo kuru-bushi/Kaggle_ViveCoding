@@ -208,3 +208,22 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+---
+
+## 🤖 日次実行ログ
+
+### 2026-08-04（日次タスク 6550e158）
+
+**回収**:
+- **04_DA3 calibration (ref 55174517)**: LB 着地確認 — **Pub 0.861 / Pri 0.872**。先週レポートでは PENDING だったが確定。
+  - ENS_v2 (Pub 0.871 / Pri 0.873) を下回る。aug-2000 < aug-5000 が adj(+0.028)・LB(+0.010) 両方で成立 → adj ランキングは LB に転移する（予測力あり）。
+  - ただし adj 改善幅(+0.028)が LB 圧縮(+0.010) → adj-LB 較正ギャップは依然存在。DA 軸の追加実験で adj 改善しても LB 上積みは限定的。
+- DA2 epoch tune: COMPLETE・出力回収済（メインリポジトリ data/tmp/04_DA2_epoch_out/）。adj 0.713 < ep3 0.724 → ep5 過学習で棄却済。
+- 全 kernel (DA1/DA2/DA2_epoch/DA3): **全て COMPLETE、未回収なし**。
+
+**submit判定**: submit なし。新ベスト候補なし。現ベスト = 04_ENS_v2 Pub 0.871 / Pri 0.873。
+
+**push**: push なし。週次計画(08-03)の優先 1(DA3 回収)は完了。優先 2(Cycle 05 スコーピング)・優先 3(05_01 reader baseline)は push 不要 or 条件付き。
+
+**サマリ**: DA3 LB 着地を回収・記録。push/submit 0件。次の実験は週次計画で決定。
