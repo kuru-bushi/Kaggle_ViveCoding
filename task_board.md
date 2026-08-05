@@ -208,3 +208,10 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+## 日次実行ログ 2026-08-05
+
+- **回収**: 未回収実験なし（08-04 で全 kernel COMPLETE 確認済み）
+- **submit**: 候補なし。DA3 (Pub0.861/Pri0.872) は ENS_v2 (Pub0.871/Pri0.873) 未満
+- **push**: 0件。週次計画 (08-03) の priority 1-2 は push 不要の分析タスク。priority 3 (Cycle 05 reader baseline) は DA 軸閉鎖の戦略判断が前提で日次範囲外
+- **現ベスト**: 04_ENS_v2 augmented = Public **0.871** / Private **0.873** (ref 54706866, 07-15)
