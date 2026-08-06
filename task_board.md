@@ -27,6 +27,19 @@
 > - **03_07 corpus (F1)**: ゲート=official recall@50 一本。STEM baseline 確定（公式 r@50=**0.945**, g-ronimo 0.283 / gate-A と整合）。**full-wiki(bwandowando 20230801, 17.87M chunk) は 3度 push して全て OOM**（v1 glob bug→v2 全texts保持 Killed→v3 streaming build でも 800万chunk で Killed。ngram(1,2) nnz≈400 で TF-IDF 行列 ~80GB > 30GB RAM＝materialize 方式は原理的に不可）。実測には streaming-retrieval 書き直しが必要。詳細 `report/03/03_07_corpus.md`。**期待値低**（STEM 0.945 で伸びしろ最大5.5%・希釈リスク・第1段は非律速[03_05]）。→ **ユーザー判断待ち（streaming 書き直して実測 vs Cycle03 締め）**。
 > - **submit 集計**: 03_05=**0本**（washout）/ 03_07=**0本**（OOM 測定不能）。残り最終(1本)のみ。本日(06-15)submit枠=5/5 空き。**現ベスト確定=03_04b Public 0.855 / Private 0.871**。
 
+### 📅 日次サイクル 2026-08-06
+
+**回収**: DA3 calibration (ref 55174517) の LB が着地済み。
+
+| 実験 | adj MAP@3 | Public LB | Private LB | 判定 |
+|---|---|---|---|---|
+| 04_DA3 (aug-2000) | 0.696 ±0.010 | 0.861 | 0.872 | ❌ ENS_v2 を下回る |
+| 04_ENS_v2 (aug-5000, ベスト) | 0.724 ±0.010 | **0.871** | **0.873** | ✅ 最高維持 |
+
+- **結論**: adj ランキング (5000>2000) は LB でも成立 (Private 0.873>0.872)。adj は相対順序の予測力あり。ただし DA 軸の LB 改善幅は微小 (Private +0.001)。DA 軸は ceiling に達しており閉鎖可能。
+- **submit**: なし（DA3 は 08-02 に提出済み・新規提出不要）
+- **push**: なし（来週計画の priority 3 は Cycle 05 scoping 完了後の条件付き。今週は push 不要）
+
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
 > ⚠️ **WSL 再起動で全バックグラウンド監視/ジョブは消えている**（再開時に稼働中の Monitor は無い前提）。Kaggle 上の kernel 実行・submission は WSL と独立に進む。
