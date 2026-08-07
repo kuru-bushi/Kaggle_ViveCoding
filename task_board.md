@@ -181,6 +181,17 @@
 - [x] **最良 03_04b 確定（既提出 0.855/0.871）・03_05/03_07 は recall ゲートで submit 0本**
 - [ ] commit（Cycle 03 完了）
 
+### 📅 日次実行ログ
+
+**2026-08-07（自動タスク worktree 26b35f0a）**
+- **回収**: DA3 LB 着地確認 — **Public 0.861 / Private 0.872**（ref 55174517, 2026-08-02 submit）
+  - ENS_v2（aug-5000）Public 0.871 / Private 0.873 を下回る → adj ランキング（5000 > 2000）は LB に転移する
+  - adj-LB 較正: adj +0.028 → LB +0.010（方向一致・幅は圧縮）
+  - **結論**: DA 軸は adj 予測的だが、m2+DA の ceiling は Private 0.873（ENS_v2）で到達済み
+- **submit**: なし（新たな submit 候補なし。submit 枠は空き: 最終 submit 2026-08-02）
+- **push**: なし（週次計画の残タスクは分析・Cycle05 スコーピングのみ。push 対象の新実験なし）
+- **次のアクション**: 週次計画 Priority 2（Cycle 05 スコーピング）を進める。DA 軸閉鎖判断 → reader 更新（ModernBERT）への移行が本命
+
 ### 🔵 TODO (後で: Cycle 04+)
 
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
