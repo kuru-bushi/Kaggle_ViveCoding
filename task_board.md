@@ -186,6 +186,13 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+### 📋 日次チェック 2026-09-14
+
+- 回収: 未回収実験なし（最終 push 07-30, 全 kernel COMPLETE 済み）
+- submit: 提出対象なし（現ベスト 04_ENS_v2 Pub 0.871 / Pri 0.873, ref 54706866, 9 週変動なし）
+- push: 05_01 はスコーピング未完（ModernBERT dataset 名未確定）のため push 不可。push 0 件
+- 次回: スコーピング完了後に 05_01_reader_baseline を push 予定
+
 ---
 
 ## 🔄 中断 → 再開手順
