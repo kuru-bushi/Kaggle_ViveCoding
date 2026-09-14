@@ -199,6 +199,29 @@
 5. In Progress の最初の未完項目から再開
 6. 作業中に方針を変更したら **このファイルを必ず更新**
 
+## 週次計画 2026-09-14
+
+### 状況サマリ
+
+Cycle 04 DA 軸は 08-09 に閉鎖確定。08-09〜09-14 の 5 週間はプロジェクト休止。Cycle 05（reader 更新: ModernBERT 8K）への移行を開始する。
+
+**現ベスト**: 04_ENS_v2 Public **0.871** / Private **0.873**(ref 54706866, 2026-07-15)。9 週変動なし。
+
+### Cycle 04 → 05 引き継ぎ事項
+
+- **m2 は ceiling に到達**: DA で adj を伸ばしても LB に転移しない（adj-LB magnitude 不成立）
+- **本命レバー = 強い reader**: 04_00b 診断で読解ミス 67% が最大と確定。reader アーキテクチャ更新が必要
+- **retrieval は据え置き**: TF-IDF→bge-reranker(q=prompt) は Cycle 03 で確定済み。変更不要
+- **adj（cdeotte in-corpus）は相対ランキング用**: 勝者は LB 確認。絶対較正は LB が必要
+
+### 実験計画
+
+| 優先 | kernel dir / 作業名 | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | Cycle 05 スコーピング | ModernBERT-large(8K)で m2 ceiling を突破できる | reader 更新の実現可能性調査(GPU 不要) | 未実施 |
+| 2 | `05_01_reader_baseline` | ModernBERT + aug-5000 で同条件 m2 を上回る | adj で m2(0.724)超 → reader 更新の価値実証。push1/submit0 | 未実施 |
+| 3 | `05_02_long_context`(条件付き) | 長文脈(top20@4k)で上位漏れ(33%)を救済 | 深さ4水準で diminishing return 同定。push2-4/submit1 | 未実施(05_01 結果次第) |
+
 ---
 
 ## 📝 メモ (現サイクル特有の留意)
