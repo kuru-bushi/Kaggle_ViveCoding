@@ -1,0 +1,20 @@
+{
+  "id": "kunihiro1997/llm-science-exam-05-01-reader-baseline",
+  "title": "LLM Science Exam 05 01 reader baseline",
+  "code_file": "05_01_reader_baseline.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "nags98/openassistantreward-model-deberta-v3-large-v2",
+    "cdeotte/modernbert-large-cv938",
+    "mbanaei/all-paraphs-parsed-expanded",
+    "ktgiahieu/bge-reranker-v2-m3",
+    "cdeotte/60k-data-with-context-v2"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

@@ -9,7 +9,18 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
+**Cycle 05 移行中 — 05_01 reader baseline push済み(2026-09-15)。回収は翌日。**
+
+> **日次実行 2026-09-15 結果**:
+> - **回収**: 対象なし（最終 kernel run は 07-30、全回収済み）
+> - **submit**: 対象なし（現ベスト 04_ENS_v2 Pub 0.871 / Pri 0.873）
+> - **push**: `05_01_reader_baseline` v1 push済み（kernel ref: `kunihiro1997/llm-science-exam-05-01-reader-baseline`）
+>   - ARM A: m2 + aug-5000、ARM B: ModernBERT-large(cv938) + aug-5000。同条件(top5@512)で MAP@3 比較。submit 無し（診断のみ）。
+>   - **注意**: ModernBERT-large base model は Kaggle dataset に存在せず、`cdeotte/modernbert-large-cv938`（別タスク fine-tuned）で代替。base model の dataset 化は別途必要。
+>   - 04_01a(160問)では cv938 が m2 を大幅に下回ったが、aug-5000 でデータ希少性を解消した条件での再テスト。
+> - **来週計画の残**: 05_01 回収 → 結果次第で 05_02 long-context（ModernBERT > m2 の場合のみ）。
+>
+> **旧:** Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。
 
 > 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
 > - **進め方**: 04_00 診断(失敗モード×確信度, push1) → 04_01a reader世代差(push2/sub1)・04_01b context深さ4水準(push4/sub2)・04_01c fine-tune grid(push2/sub1) → 04_02 希釈チェック(push0) →〔希釈ありなら〕04_03 routing(τ offline掃引, push1/sub2) → 最終確認(sub1)。**合計: 基本 push9/submit5、routingまで push10/submit7**。
