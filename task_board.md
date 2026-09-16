@@ -9,6 +9,13 @@
 
 ## 🎯 現在のフォーカス
 
+**Cycle 05 — reader アーキテクチャ比較。05_01 reader baseline (ModernBERT vs m2) 実行中。**
+
+> **日次サイクル 2026-09-16 実施内容**:
+> - **回収**: 05_01 v1 (2026-09-15 push) = **ERROR** — ARM A(m2) 成功(official MAP@3=0.9875, adjudicator MAP@3=0.7201)、ARM B(ModernBERT) 失敗(`ignore_mismatched_sizes` 未設定で classifier head サイズ不一致: ckpt [65,1024] vs model [1,1024])。diag_m2_adjudicator.csv 回収済み。
+> - **submit**: なし（新規完了 kernel なし）。現ベスト = 04_ENS_v2 Pub 0.871 / Pri 0.873。
+> - **push**: 05_01 v2 push 済み — 修正点: (1) `from_pretrained(..., ignore_mismatched_sizes=True)` 追加 (2) `cdeotte/modernbert-large-cv938` を dataset_sources に追加。回収は翌日タスク。
+
 **Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
 
 > 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
