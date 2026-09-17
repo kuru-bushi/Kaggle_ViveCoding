@@ -9,6 +9,20 @@
 
 ## 🎯 現在のフォーカス
 
+**Cycle 05 — reader アーキテクチャ比較。05_01 reader baseline 完了: ModernBERT < m2 確定。**
+
+> **日次サイクル 2026-09-17 実施内容**:
+> - **回収**: 05_01 v2 (2026-09-16 push) = **COMPLETE (wall=550min)**。両 ARM 成功。
+>   - m2: official MAP@3=0.9875, adjudicator MAP@3=0.7231 (correct=1186, reader-miss=243, rank-miss=102, retrieval-miss=469)
+>   - ModernBERT: official MAP@3=0.9333, adjudicator MAP@3=0.6510 (correct=1021, reader-miss=274, rank-miss=121, retrieval-miss=584)
+>   - **delta**: official=-0.054, adjudicator=-0.072 → **ModernBERT は m2 に全指標で劣後**。reader-miss/rank-miss/retrieval-miss 全て増加。
+> - **submit**: なし（diagnostic 比較のみ・submission.csv 無し）。現ベスト = 04_ENS_v2 Pub 0.871 / Pri 0.873。
+> - **push**: なし（次の実験はスコーピング待ち）。
+>
+> **日次サイクル 2026-09-16 実施内容**:
+> - 回収: 05_01 v1 ERROR(ModernBERT ignore_mismatched_sizes 未設定)。ARM A(m2) MAP@3=0.7201(adj) 成功。
+> - push: 05_01 v2 修正 push。
+
 **Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
 
 > 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
