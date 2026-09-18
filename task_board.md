@@ -186,6 +186,30 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+## 週次計画 2026-09-14
+
+### 状況サマリ
+
+Cycle 04 DA 軸は 08-09 に閉鎖確定。08-09〜09-14 の 5 週間はプロジェクト休止。Cycle 05（reader 更新: ModernBERT 8K）への移行を開始する。
+
+**現ベスト**: 04_ENS_v2 Public **0.871** / Private **0.873**(ref 54706866, 2026-07-15)。9 週変動なし。
+
+### 実験計画
+
+| 優先 | kernel dir / 作業名 | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | Cycle 05 スコーピング | ModernBERT-large(8K)で m2 ceiling を突破できる | reader 更新の実現可能性調査(GPU 不要) | 未実施 |
+| 2 | `05_01_reader_baseline` | ModernBERT + aug-5000 で同条件 m2 を上回る | adj で m2(0.724)超 → reader 更新の価値実証。push1/submit0 | ✅ **COMPLETE(2026-09-16, wall550min)・棄却**: m2=0.7231 vs ModernBERT=0.6510 → m2優位-0.0721 |
+| 3 | `05_02_long_context`(条件付き) | 長文脈(top20@4k)で上位漏れ(33%)を救済 | 深さ4水準で diminishing return 同定。push2-4/submit1 | ❌ 条件未成立(05_01 で ModernBERT が m2 に劣後) |
+
+### 05_01 結果詳細 (2026-09-18 回収)
+
+- **m2 (aug5000, train=5160, ep3, lr=1e-5)**: official MAP@3=0.9875 / adj MAP@3=**0.7231** / 失敗モード: correct=1186, reader-miss=243, rank-miss=102, retrieval-miss=469
+- **ModernBERT (aug5000, train=5160, ep3, lr=1e-5)**: official MAP@3=0.9333 / adj MAP@3=**0.6510** / 失敗モード: correct=1021, reader-miss=274, rank-miss=121, retrieval-miss=584
+- **delta**: m2 - ModernBERT = +0.0721（m2 の明確勝利）
+- submission.csv なし（comparison only）。submit 対象外。
+- **含意**: aug-5000 でも ModernBERT は m2 に追いつけない。04_01a/04_01c(train=160)の結論を再確認。m2 の事前学習(reward-model)優位は学習データ増でも覆らない。05_02(long context)の前提が崩れたため条件未成立。
+
 ---
 
 ## 🔄 中断 → 再開手順
