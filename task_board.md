@@ -21,6 +21,13 @@
 >   - **adjudicator=cdeotte in-corpus サブセット**（相対ランキング用・勝者は LB 確認）。絶対値は LB 非較正(71% ＜ LB87%)。
 >   - **corpus 据え置き**: 全体の検索漏れ63%は coverage-gap アーティファクト(g-ronimo同型)で host LB に非転移。
 > - **次=04_01 reader（強い reader 本命 + long-context 副次）**。ModernBERT/Qwen を Kaggle dataset 化して MCQ head fine-tune→cdeotte in-corpus で相対ランキング→勝者 LB。現ベスト=03_04b 0.855/0.871。
+>
+> ---
+> **日次回収 2026-09-20（自動タスク）**
+> - **回収**: なし（push 済み未回収 kernel なし。05_01 reader baseline は 09-19 に回収完了済）
+> - **submit 判定**: 該当なし（submit 対象の kernel がない）
+> - **push**: 該当なし（週次計画に未実施実験なし。次の実験計画はユーザー指示待ち）
+> - **現ベスト据え置き**: 04_ENS_v2 Public **0.871** / Private **0.873** (ref 54706866, 2026-07-15)
 
 > 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
 > - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
