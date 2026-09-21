@@ -186,6 +186,28 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+## 週次計画 2026-09-21
+
+**概要**: 今週 05_01 reader baseline（ModernBERT vs m2）が完了。ModernBERT-large は adj MAP@3 0.651 で m2(0.723) に −0.072 劣後、5SE 超の明確な差で棄却。Cycle 05「reader 更新で突破」仮説は不成立。来週の方針はユーザー判断待ち。
+
+**今週の結果**:
+
+| 実験 | 状況 | 結果 |
+|---|---|---|
+| `05_01_reader_baseline` | ✅完了(v1 ERROR→v2 COMPLETE, 550分) | ❌棄却: ModernBERT adj 0.651 < m2 0.723(−0.072, 5SE超) |
+
+**来週の候補(ユーザー判断待ち)**:
+
+| 優先 | 実験(kernel dir 予定名) | 仮説 | 期待効果 | push数 | submit数 |
+|---|---|---|---|---|---|
+| 1 | 方針判断（ユーザー相談） | ModernBERT 失敗後の方向決め | 次軸確定 | 0 | 0 |
+| 2 | `05_02_finetune_ablation`（条件付き・方針A） | fine-tune 設定変更で ModernBERT 改善 | adj差縮小 | 1〜2 | 0 |
+| 3 | `05_03_corpus_precompute`（条件付き・方針B） | 大規模corpus事前計算でretrieval-miss削減 | recall@50改善 | 1 | 1 |
+
+合計: 方針A なら push1〜2/submit0、方針B なら push1/submit1。ユーザー判断前に実行しない。
+
+**現ベスト据え置き**: 04_ENS_v2 Public **0.871** / Private **0.873** (ref 54706866, 2026-07-15)
+
 ---
 
 ## 🔄 中断 → 再開手順
