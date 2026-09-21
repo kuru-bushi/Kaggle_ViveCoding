@@ -208,3 +208,22 @@
 - RTX 3080 10GB 制約下では、Cycle 01 フル構成 (3 モデル × 2 retrieval × 4 TTA) は学習・推論に数日必要 → **まず簡略版 (1 model × 1 retrieval × 2 TTA) で疎通確認**
 - 1 サイクル完結ごとに commit、コミット message prefix は `NN <内容>` 形式
 - 提出は 1 日 1 回まで (`scripts/submit.py` で自動ガード)
+
+---
+
+## 📅 日次実行ログ
+
+### 2026-09-21
+
+**回収**: 05_01 reader baseline (ModernBERT-large vs m2 比較) — kernel COMPLETE, wall 550.2min
+- m2 adjudicator MAP@3 = **0.7231** (correct=1186, reader-miss=243, rank-miss=102, retrieval-miss=469)
+- ModernBERT adjudicator MAP@3 = **0.6510** (correct=1021, reader-miss=274, rank-miss=121, retrieval-miss=584)
+- delta = **−0.0721** (5SE超の差で ModernBERT 棄却)
+- NO SUBMIT (comparison only)
+- 出力: `data/tmp/05_01_out/`
+
+**submit判定**: 候補なし（05_01 は比較実験のみ、submit 対象外）
+
+**push**: なし（次の実験は方針A fine-tune ablation / 方針B corpus事前計算のユーザー判断待ち）
+
+**現在のベスト**: 04_ENS_v2 Public 0.871 / Private 0.873 (ref 54706866, 2026-07-15)
