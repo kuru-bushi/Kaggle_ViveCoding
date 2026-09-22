@@ -11,6 +11,15 @@
 
 **Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
 
+### 📅 日次サイクル 2026-09-22（自動タスク）
+
+| 項目 | 結果 |
+|---|---|
+| 回収 | `05_01_reader_baseline` COMPLETE 回収済み（main repo）。m2>ModernBERT(adj −0.072) |
+| submit | なし（診断 run、submission.csv なし）。現行ベスト=04_ENS_v2 Pub0.871/Pri0.873 |
+| push | なし。次実験はユーザー判断待ち（(A) fine-tune再挑戦 vs (B) RAG強化転換） |
+| running kernel | なし |
+
 > 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
 > - **進め方**: 04_00 診断(失敗モード×確信度, push1) → 04_01a reader世代差(push2/sub1)・04_01b context深さ4水準(push4/sub2)・04_01c fine-tune grid(push2/sub1) → 04_02 希釈チェック(push0) →〔希釈ありなら〕04_03 routing(τ offline掃引, push1/sub2) → 最終確認(sub1)。**合計: 基本 push9/submit5、routingまで push10/submit7**。
 > - **「調整は十分に」×「GPU週30h」両立**: retrieval pool を dataset 化し再利用／routing τ は offline 掃引(追加pushゼロ)／04_00 が示す律速レバーに集中(全grid機械回しせず枝刈り)／反復は浅く・最良のみ 8k 確定 → 実GPU ~15-20h/週目標。
