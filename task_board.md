@@ -63,8 +63,10 @@
 - **submit 完了ごとに report 作成**（`report/03/03_NN_*.md`、§7-bis の5列表を再掲）。
 - Cycle03 は **LLM(reader=m2)固定・RAG のみ**。embedder 変更は RAG パラメータで LLM 変更ではない。
 
-### これまでの確定結果（Cycle 01/02/03 サマリ）
-- **🏆 現在の単一最高 = 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871**（ref 53593464, 2026-06-12）。旧最高 03_02 token256/len1024(no-reranker, 0.847/0.863)を両 LB で +0.008 更新。
+### これまでの確定結果（Cycle 01/02/03/04 サマリ）
+- **🏆 現在の単一最高 = 04_ENS_v2 augmented(off160+cde5000) = Public 0.871 / Private 0.873**（ref 54706866, 2026-07-15）。
+- 04_DA3 calibration: Public 0.861 / Private 0.872（ref 55174517, 2026-08-02）
+- 03_04b reranker(q=prompt)+max_len1024 = Public 0.855 / Private 0.871（ref 53593464, 2026-06-12）。
   - **機序**: reranker は max_len512 では効かない(0.840<0.847)が、**max_len1024 とセットで初めて最高**。reranker が運ぶ有用 passage を reader が 1024 token で読み切れて効く。rerank クエリは query=prompt(質問のみ)が必須(query=full は逆効果 0.791)。
 - 旧最高: 03_02 token256/max_len1024 = Public 0.847 / Private 0.863（closed-book 0.682/0.714 比 +0.165/+0.149）。
 - 03_01 chunk: token256 採用（sentence は retrieval 破壊）。03_01 の LB は採点されず取得不可。
@@ -181,10 +183,19 @@
 - [x] **最良 03_04b 確定（既提出 0.855/0.871）・03_05/03_07 は recall ゲートで submit 0本**
 - [ ] commit（Cycle 03 完了）
 
-### 🔵 TODO (後で: Cycle 04+)
+### 🟡 In Progress (Cycle 05 — reader 近代化)
 
-- [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
-- [ ] Cycle 05: ModernBERT / Qwen 3 比較
+**05_01 reader baseline 比較（回収済 2026-09-24, push 2026-09-16, wall 550min）**:
+- m2 (DeBERTa v3 large): adjudicator MAP@3=**0.7231** (official 0.9875), 失敗モード: correct=1186, reader-miss=243, rank-miss=102, retrieval-miss=469
+- ModernBERT-large (cdeotte cv938): adjudicator MAP@3=**0.6510** (official 0.9333), 失敗モード: correct=1021, reader-miss=274, rank-miss=121, retrieval-miss=584
+- **結論: m2 > ModernBERT（両 val で -0.054/-0.072）→ reader architecture is not the bottleneck**
+- submit なし（比較診断のみ）。output: `data/tmp/05_01_out/`
+
+**次のアクション**: Cycle 05 の週次計画を立案する必要あり（05_01 の結果を踏まえて方針決定）
+
+### 🔵 TODO (後で)
+
+- [ ] Cycle 05 計画: 05_01 で reader 世代差は非律速と判明。long-context / ensemble 強化 / その他のレバーを検討
 
 ---
 
