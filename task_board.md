@@ -181,6 +181,10 @@
 - [x] **最良 03_04b 確定（既提出 0.855/0.871）・03_05/03_07 は recall ゲートで submit 0本**
 - [ ] commit（Cycle 03 完了）
 
+### 🟡 日次実行ログ
+
+- **2026-09-27**: no-op（回収/submit/push いずれも該当なし）。Kaggle CLI 接続確認済み。05_01 reader baseline 回収済み(09-22, m2>ModernBERT→reader非律速)。週次計画に未実施実験なし（ユーザー判断待ち）。LBベスト=04_ENS_v2 Pub0.871/Pri0.873 維持。最終submit=04_DA3(2026-08-02 Pub0.861/Pri0.872)。
+
 ### 🔵 TODO (後で: Cycle 04+)
 
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
