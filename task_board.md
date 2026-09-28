@@ -201,6 +201,27 @@
 
 ---
 
+## 週次計画 2026-09-28
+
+> 状況: 11 週連続 LB 更新なし(0.871/0.873)。Cycle 05 の 05_01 ModernBERT は adj −0.072 で棄却確定。reader 路線は行き止まり。push/submit ゼロの判断待ち状態が 8 週続いている。
+
+### 今週の振り返り(09-22〜09-28)
+
+- push: 0 / submit: 0 / GPU消費: 0 h
+- 実験なし。05_01 結果回収(09-24)で ModernBERT 棄却を確認。プロジェクトは方向転換の判断待ち
+
+### 今週の実験候補(優先度順・最大3件)
+
+| 優先 | kernel dir(予定) | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | (方針判断) | reader 路線が行き止まりのため、(A) RAG corpus 強化 (B) 別 MCQ-pretrained reader (C) post-processing 最適化 のいずれかに転換が必要 | 次の実験軸を確定 | 未実施(ユーザー判断待ち) |
+| 2 | `05_02_corpus_precompute` | 270K→数M corpus で retrieval-miss を減らす。事前計算+dataset 化で in-kernel OOM を回避 | recall@50 改善 → adj MAP@3 改善 | 未実施(方針 A の場合) |
+| 3 | `05_02_mcq_reader_survey` | m2 と同種の MCQ/NLI-pretrained DeBERTa 系が HF Hub に他にもあれば m2 超の可能性 | reader 精度改善 | 未実施(方針 B の場合) |
+
+> 備考: 11 週間 LB 停滞中。ユーザーの方向性判断がないと実験に着手できない。kernel 作成は方針確定後。
+
+---
+
 ## 📝 メモ (現サイクル特有の留意)
 
 - **参照ドキュメント追加 (2026-06-01)**: `knowledge/13_rag_vs_graphrag_decision_guide.md`（RAG vs Graph RAG の判断基準・Anthropic はフローチャート未公開を明記・本タスクは素の RAG が正解）/ `knowledge/14_llm_model_selection_and_our_reader.md`（LLM/MCQ reader 選定基準＋現 reader の課題と改善）。retrieval/モデル選定で迷ったら参照。
