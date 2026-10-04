@@ -27,6 +27,12 @@
 > - **03_07 corpus (F1)**: ゲート=official recall@50 一本。STEM baseline 確定（公式 r@50=**0.945**, g-ronimo 0.283 / gate-A と整合）。**full-wiki(bwandowando 20230801, 17.87M chunk) は 3度 push して全て OOM**（v1 glob bug→v2 全texts保持 Killed→v3 streaming build でも 800万chunk で Killed。ngram(1,2) nnz≈400 で TF-IDF 行列 ~80GB > 30GB RAM＝materialize 方式は原理的に不可）。実測には streaming-retrieval 書き直しが必要。詳細 `report/03/03_07_corpus.md`。**期待値低**（STEM 0.945 で伸びしろ最大5.5%・希釈リスク・第1段は非律速[03_05]）。→ **ユーザー判断待ち（streaming 書き直して実測 vs Cycle03 締め）**。
 > - **submit 集計**: 03_05=**0本**（washout）/ 03_07=**0本**（OOM 測定不能）。残り最終(1本)のみ。本日(06-15)submit枠=5/5 空き。**現ベスト確定=03_04b Public 0.855 / Private 0.871**。
 
+### 📅 日次実行ログ
+
+| 日付 | 回収 | submit | push | 備考 |
+|---|---|---|---|---|
+| 2026-10-04 | 0件（全kernel回収済） | 0件（対象なし） | 0件（週次計画に未実施実験なし） | 最新kernel=05_01(2026-09-16,診断のみ)。最終submit=04_DA3(2026-08-02,Pub0.861)。ベスト=04_ENS_v2(Pub0.871/Pri0.873) |
+
 ### ⏭️ 再開したらまずこれ（WSL 再起動後の現状と確認事項）
 
 > ⚠️ **WSL 再起動で全バックグラウンド監視/ジョブは消えている**（再開時に稼働中の Monitor は無い前提）。Kaggle 上の kernel 実行・submission は WSL と独立に進む。
