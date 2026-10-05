@@ -201,6 +201,14 @@
 
 ---
 
+## 📅 日次サイクル実行ログ
+
+| 日付 | 回収 | submit | push | 備考 |
+|---|---|---|---|---|
+| 2026-10-05 | なし | なし | なし | no-op: 全kernel回収済・submit対象なし・週次計画に未実施実験なし（ユーザー方針判断待ち3週目） |
+
+---
+
 ## 📝 メモ (現サイクル特有の留意)
 
 - **参照ドキュメント追加 (2026-06-01)**: `knowledge/13_rag_vs_graphrag_decision_guide.md`（RAG vs Graph RAG の判断基準・Anthropic はフローチャート未公開を明記・本タスクは素の RAG が正解）/ `knowledge/14_llm_model_selection_and_our_reader.md`（LLM/MCQ reader 選定基準＋現 reader の課題と改善）。retrieval/モデル選定で迷ったら参照。
