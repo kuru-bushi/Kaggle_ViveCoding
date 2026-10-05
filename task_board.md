@@ -186,6 +186,18 @@
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
 
+## 週次計画 2026-10-05
+
+**状況**: LB 12 週連続変動なし(0.871/0.873)。push/submit 9 週連続ゼロ。ユーザー方針判断待ち 3 週目。
+
+| # | 実験(kernel dir 予定名) | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | 方針判断（ユーザー相談） | reader 路線行き止まり → 方向転換が必要 | 次の実験軸確定 | ⬜未実施(ユーザー判断待ち) |
+| 2 | `05_02_corpus_precompute`（方針 A） | 大規模 corpus 事前計算 → retrieval-miss 減 | recall@50 改善 | ⬜未実施(方針 A 採択時) |
+| 3 | `05_02_mcq_reader_survey`（方針 B） | MCQ/NLI 特化 pretrained で m2 超を探索 | 新 reader 候補 | ⬜未実施(方針 B 採択時) |
+
+先週(09-28)と同一計画。ユーザー判断なしには前進不能。GPU 週 30h 全量利用可能。
+
 ---
 
 ## 🔄 中断 → 再開手順
