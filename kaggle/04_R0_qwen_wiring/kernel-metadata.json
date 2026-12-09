@@ -1,0 +1,20 @@
+{
+  "id": "kunihiro1997/llm-science-exam-04-r0-qwen-wiring",
+  "title": "LLM Science Exam 04 R0 qwen wiring",
+  "code_file": "04_R0_qwen_wiring.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "mbanaei/all-paraphs-parsed-expanded",
+    "ktgiahieu/bge-reranker-v2-m3"
+  ],
+  "model_sources": [
+    "qwen-lm/qwen2.5/transformers/7b-instruct/1"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

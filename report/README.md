@@ -7,6 +7,10 @@
 - `NN_eda.md` — Cycle NN の EDA レポート
 - `NN_score_report.md` — Cycle NN の実験結果レポート
 - `NN_submissions_summary.md` — Cycle 内で複数提出した場合のサマリ (任意)
+- `weekly/YYYY-MM-DD.md` — **週次レポート**(月曜日付・自動サイクルが毎週生成)。
+  必ず [`templates/weekly_report_template.md`](templates/weekly_report_template.md) から
+  コピーして作成し、冒頭の記入ルール(結論先出し・1文1情報・表7列以内・追記禁止・
+  略語は用語表に登録)を守る
 - `img/NN_loss_fold{F}.png` — 学習曲線 PNG
 - `img/NN_log_history_fold{F}.json` — Trainer.state.log_history のダンプ
 

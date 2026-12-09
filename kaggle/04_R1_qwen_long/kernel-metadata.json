@@ -1,0 +1,23 @@
+{
+  "id": "kunihiro1997/llm-science-exam-04-r1-qwen-long",
+  "title": "LLM Science Exam 04 R1 qwen long",
+  "code_file": "04_R1_qwen_long.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "mbanaei/all-paraphs-parsed-expanded",
+    "ktgiahieu/bge-reranker-v2-m3",
+    "cdeotte/60k-data-with-context-v2",
+    "mohamedsadokaissaoui/bitsandbytes-0-49-2",
+    "henryjavier/bitsandbytes-0-46-1"
+  ],
+  "model_sources": [
+    "qwen-lm/qwen2.5/transformers/7b-instruct/1"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

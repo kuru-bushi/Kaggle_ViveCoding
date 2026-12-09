@@ -9,7 +9,46 @@
 
 ## 🎯 現在のフォーカス
 
-**Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
+**Cycle 04 — 有名 routing 比較の1週間計画 確定(2026-06-20)。reader=③Qwen(生成LLM)路線。診断ファースト・push 直前にユーザー承認。**
+
+> **NEW 計画書 `knowledge/04/cycle04_2_routing_week_plan.md`**（advisor レビュー済）。04_01 で「素の encoder 差し替えは m2 超え不可」確定 → 打開策=fine-tune 不要の Qwen を long-context reader に立て、m2-short と Qwen-long を有名 routing 手法(Adaptive-RAG=margin / CRAG=retrieval品質 / Self-Route=answerable)で使い分け 0.871 超を狙う。
+> - **ゲートは相補性**（advisor）: Qwen が難問サブセットで m2 に勝てば routing 価値あり（全体超え不要）。最初の push は安価な Qwen 疎通(04_R0)で配線リスクを潰す。routing 3手法はほぼ offline（既存 per-q CSV で振れる）→ GPU は Qwen run に寄せる。
+> - **週予算**: push 9 / submit 2（最終 04_R4 のみ）/ GPU 見積 ~22h（30h 枠に ~8h 余裕→Day5 04_R3 を弾性日に充て節約しすぎない）。日次=Day1 疎通→Day2-3 Qwen-long→Day4 routing 比較(offline)→Day5 深さ/量子化→Day6 submit→Day7 まとめ。
+> - **進行**: ✅Day1 成果物(CLAUDE.md §7-quater 追記・計画書) → 🟡 次=Qwen weights/retrieval pool の dataset 化 + 04_R0 Qwen 疎通 push（**ユーザー承認待ち**）。
+> - **既存資産**: m2-short per-q = `data/tmp/04_00b_out/diag_cdeotte_hardval.csv`（cdeotte2000・margin/gold_in_top5/50 あり）。long アーム(Qwen)が未取得＝04_R1 の役割。adjudicator=cdeotte in-corpus 1341問。
+
+### 🤖 自律 /loop モード（2026-06-22 ユーザー認可・セッション生存中のみ）
+
+> ユーザーは「セッションを生かしたまま /loop で自動進行」を選択。ターミナルを閉じると停止。**push/submit を自律実行してよい**（下記ガードレール厳守）。
+> - **push**: GPU 週30h 枠内なら**確認なしで自由に push**（無制限資源）。同時 GPU セッション上限=2本。配線確認は push で何度でも。
+> - **submit（希少 5/日）**: **plan 通り 04_R4 の最良1本のみ自律 submit 可**（現ベスト 0.871 と比較）。それ以外の段階では submit しない。判断が曖昧（ゲート結果が境界・複数候補が拮抗）なら submit せず**ユーザー帰還待ち**にする。
+> - **ゲート撤退**: 04_R0 NG→AWQ/3B 縮小して再 push。04_R1 で相補性ゼロ（全層 m2 勝ち）→ routing 撤退・ユーザー帰還待ち（reader 戦略変更は本人判断）。
+> - **各 push/submit・ゲート判定ごとに task_board と report/04 を更新**（中断復元用）。loop 1周＝「kernel status 確認→完了なら結果評価し次アクション(push/offline分析/submit)→次 wakeup 予約」。pipeline 完了 or 撤退/曖昧で wakeup 予約を止める。
+> - **進行ログ**: 04_R0(❌**ERROR**=gate-a NG) → 04_R0b(probe・**push済 RUNNING**) → R1(準備完了・probe PASS 後 push) → R2(offline) → R3 → R4(submit)。
+> - **2026-06-22 自律進行 / gate-a NG 対処**: 04_R0 が `ImportError: bitsandbytes>=0.46.1 required` で失敗（Kaggle torch環境に bnb 無し・internet OFF で pip 不可）。**advisor 指針**: 量子化方式の切替(AWQ/GPTQ)も依存問題を回避しない／本命=**bnb wheel を dataset 経由 offline install**（R0/R1 コード変更ゼロ）。→ **04_R0b probe** を push（1回で切り分け: env表示→wheel install→import→7B-4bit 3問ロード、fallback ladder 内蔵）。wheel=`mohamedsadokaissaoui/bitsandbytes-0-49-2`(0.49.2) / `henryjavier/bitsandbytes-0-46-1`(0.46.1)、共に py3-none-manylinux_2_24。
+> - **R1 反映済**: `install_bnb_offline()`（wheel を --no-index install）追加・`logits_to_keep=1`（全系列logits materialize 回避, advisor）・metadata に bnb wheel 2種追加。R1 = 04_00b の val/retrieval/diagnose ＋ R0 の Qwen スコアリング合成（m2 読まず 04_00b per-q を id join／cdeotte seed=42 同一サンプル／retrieval=03_04b 固定 top50→rerank・context のみ top20@~4k）。出力 `qwen_long_{cdeotte_hardval,official}.csv`。g-ronimo は分布外＋GPU 節約で除外。
+> - **probe verdict 後の分岐**: bnb-4bit load OK → R1 を bnb のまま push ／ NG → 7B-AWQ(autoawq) を別 probe ／ 全滅 → 3B-fp16 last resort or Qwen 断念(=①データ拡張)を要判断。
+> - **✅ 04_R0b PROBE PASS（2026-06-22）**: torch2.10.0+cu128/CUDA12.8/T4 15.6GB/transformers5.0.0。**bnb 0.49.2 wheel install+import OK → Qwen 7B-4bit ロード成功(33s, mem=5.6GB＝余裕大)・per-option 尤度が明瞭判別**。注意=probe の answerable=0.000 はダミー文脈ゆえ（R1 では実 retrieval で変動見込み、死んでも margin/CRAG routing は独立)。
+> - **04_R1 v1 ❌ OOM（~195分・q800-1000付近で CUDA OOM 4.15GiB／断片化）**。ただし per-option 尤度=良好(rank=1正答)・**answerable は実文脈で変動(0.000/0.535)=Self-Route 信号生存**を確認。遅さも判明(~10s/問→2200問で~6h=12h washoutリスク)。
+> - **🟢 04_R1 v2 push済・RUNNING（~3-4h）**: OOM/速度を両対処して再投入。修正=①`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`(断片化の直接策・advisor)②トークン長 `TOK_CAP=3072`(O(seq²)注意を~44%減・m2の512比6x=long維持)③50問ごと empty_cache ④**SCORE_N=1200**(先頭1200問のみ採点・id は m2 2000-sample と整合維持・~4hで12h上限に安全)⑤**200問ごと partial CSV 保存**(再クラッシュ耐性)。official-200 は standalone sanity(m2 split と非整合)。次の R3 で `attn_implementation="sdpa"` で深さ回復可(advisor)。
+> - **✅ R2 にアラインメント検証追加(advisor・load-bearing)**: 両アームの gold_in_top5/50 一致率を strata 前に確認。<0.97 なら id ズレ/retrieval 非再現＝gate-b 判定**無効**。
+> - **✅ 04_R1 v2 完走(274分)**: Qwen-long cdeotte1200 MAP@3=**0.5129**/acc0.358・official200 MAP@3=0.6058。**全 CSV 取得**。
+> - **✅ 04_R2 実行(offline)**: ALIGN 1.000/1.000(判定有効)。oracle=0.766≫all_m2=0.630≫all_qwen=0.513。**配備可 routing 全て床(all_m2)未満**(最良 adaptive_rag τ=0.2=0.606)・全層 m2 勝ち・rescuable172<lost324。→ 一見 **routing 撤退**。`report/04/04_R1_routing.md`。
+> - **🚨 撤退は保留＝chat template バグ疑い(advisor)**: Qwen2.5-**Instruct** に `apply_chat_template` 未適用で acc=0.36 は不自然(7B instruct MMLU~74%)。id0=distractorにp0.70・gold rank5末尾＝スコアリング非発火兆候。アラインメント1.000は id/retrieval しか保証せず Qwen アーム自体の妥当性は別。→ **04_R0c probe push済・RUNNING**(official60・context付・A:raw+letter[現行] vs B:chat+letter vs C:chat+optlik[intended] の acc 比較)。**跳ね(max(B,C)-A)≥0.10 ならバグ確定→R1 を修正再実行(R2無効)／<0.10 なら撤退確定**。
+> - **🚨🚨 04_R0c VERDICT=chat template バグ確定（2026-06-23）**: official60 で **A)raw+letter(現行R1)=0.500 / B)chat+letter=0.467 / C)chat+per-option尤度(intended)=0.717**。跳ね +0.217≥0.10 → **R2 の「Qwen弱い→撤退」判定は無効**。Qwen は正しくスコアすれば強い reader。修正は chat template **かつ** per-option 全文尤度（B の letter だけでは不足）。
+> - **🟢 04_R1 v3 push済・RUNNING（~4h, method C 再実行）**: advisor 指針=probe の `option_likelihood` を verbatim 移植(0.717固定・無改変)＋`attn_implementation=sdpa`(全forward高速化)＋answerable削除(同バグで無効・self_route最弱)＋`DO_OFFICIAL=0`＋`SCORE_N=800`(~370 in-corpus, method C は5forward/問で重い)。出力 `qwen_long_cdeotte_hardval.csv`(answerable列なし)。
+> - **期待値較正(advisor)**: cdeotte は official より ~0.14 難 → method-C cdeotte は **~0.55-0.62 見込み=m2 0.63 の近く**。「公正な測定」であり勝ち保証ではない。**信頼できる null も正当な結果**。R2 は全 strata を**新規に**読み直す(「m2 全勝」形状を前提にしない)・ALIGN ~1.000 を再確認。
+> - **❗確定まで git commit / memory 書込みしない（advisor）**。`report/04/04_R1_routing.md` は暫定注記付きで保持。
+> - **✅ 04_R1 v3 完走(381分)＋R2 再判定(method C・ALIGN1.000)**: Qwen-long cdeotte800 MAP@3=0.5421/acc0.399（v1バグ版0.513から改善）。all_m2=0.6202/all_qwen=0.5421/**oracle=0.7567(+0.137 検証済み相補性)**。**低margin層(≤0.089)で qwen 勝ち(acc0.299>0.239)=配備可層で初の相補性**。配備可 routing 最良 adaptive_rag τ=0.05=0.6317 だが **+0.0115≈0.75SE・9閾値sweepのmax＝overfit/noise内→submit不可**。`report/04/04_R1_routing.md`。
+> - **🔑 advisor 再方向づけ(2026-06-23)**: ①**submit 明確NO**（ここの all_m2 は m2-short@512 だが LB best 0.871 は m2+reranker+len1024＝より強い m2 上で測った noise 差は転移しない）②「routing null→撤退」と書くな（真の見出し=oracle +0.137 の相補性は実在・失敗は弱信号 hard routing）③**未検証の捕捉手段=ensemble(確率平均)**。hard routing は片アーム選択で情報を捨てる／平均は「どちらが正しいか」信号不要で相補性を捕捉（Cycle01/02 実績）。bar=baseline+2SE(≈+0.03)。
+> - **🟢 04_R2b push済・RUNNING(~66min)**: 04_00b に p_A..p_E 保存追加＝m2 全5確率を同800idで取得。完了後 R2 の ensemble セクション(等重み mean 主・0.6/0.4補助・sweep max報告は禁止)で確率平均をテスト。
+> - **submit: 0本**（保留中。現ベスト 03_04b 0.855/0.871。ensemble が +2SE 超なら 04_R4 で LB 確認、未満なら genuine null としてユーザー帰還待ち）。
+> - **❗確定まで git commit / memory 書込みしない（advisor）**。
+> - **✅ 04_R2 offline 分析 準備完了** `kaggle/04_R2_routing_offline/`（**push 不要・ローカル実行**）: m2 per-q(04_00b)と Qwen per-q を id join し oracle/uniform/adaptive_rag(τ掃引)/self_route(θ)/crag を MAP@3 比較＋相補性ゲート層別。**配備可否を明示**（margin/answerable=配備可、gold_in_top5=gold依存で配備不可=CRAG上限近似）。R1 完了後に実行。
+
+---
+
+**（旧）Cycle 04 — Self-Route 計画確定(2026-06-16)。診断ファースト。04_00 はユーザー理解後に実行（勝手に push しない）。**
 
 > 計画書 `knowledge/04/cycle04_1_selfroute_plan.md`。Self-Route を (A)long-context reader〔本命〕+ (B)routing〔条件付き〕に分解。retrieval は Cycle03 確定の TF-IDF→bge-reranker(q=prompt) 据え置き。reader 本命=ModernBERT-large（要 MCQ head fine-tune・要出典確認）/ literal Self-Route 用に Qwen は条件付き。
 > - **進め方**: 04_00 診断(失敗モード×確信度, push1) → 04_01a reader世代差(push2/sub1)・04_01b context深さ4水準(push4/sub2)・04_01c fine-tune grid(push2/sub1) → 04_02 希釈チェック(push0) →〔希釈ありなら〕04_03 routing(τ offline掃引, push1/sub2) → 最終確認(sub1)。**合計: 基本 push9/submit5、routingまで push10/submit7**。
@@ -20,7 +59,13 @@
 >   - **本命レバー確定=強い reader**: coverage 統制した in-corpus(1341問)で **読解ミス67%が最大**・上位漏れ33%。official-40 飽和で見えなかった信号を非飽和データで初支持。
 >   - **adjudicator=cdeotte in-corpus サブセット**（相対ランキング用・勝者は LB 確認）。絶対値は LB 非較正(71% ＜ LB87%)。
 >   - **corpus 据え置き**: 全体の検索漏れ63%は coverage-gap アーティファクト(g-ronimo同型)で host LB に非転移。
-> - **次=04_01 reader（強い reader 本命 + long-context 副次）**。ModernBERT/Qwen を Kaggle dataset 化して MCQ head fine-tune→cdeotte in-corpus で相対ランキング→勝者 LB。現ベスト=03_04b 0.855/0.871。
+> - **04_01 wiring-check 完了(PASS)**: Kaggle env=transformers 5.0.0/torch2.10、**ModernBertForMultipleChoice 在・AutoModelForMultipleChoice drop-in 可**確認。
+> - **04_01a reader swap 🟢 push済・実行中(GPU~2.5h)**: reader=ModernBERT-large(cdeotte/modernbert-large-cv938, model_type modernbert/8k 確認・別タスクFT済backbone=交絡注記) を context統制 top5@512 で cdeotte adjudicator にかけ m2 baseline(full 0.6216/in-corpus 0.698)を超えるか測る。submit無。
+> - **m2 baseline(04_00b測定・同一retrieval)**: cdeotte full MAP@3=0.6216 / in-corpus(gold_in_top50,n=925)=0.6980。これが 04_01a の超えるべき値。
+> - **04_01a 完了=ModernBERT-large(cv938) が m2 を大きく下回る**（cdeotte full 0.452 vs m2 0.622）。`report/04/04_01_reader.md`。だが **confound 下**（最有力=過小学習: 160問/eff16=30step・MCQ head ゼロ初期化／cv938 別タスクFT交絡／データ希少）で「reader 強化無効」とは言えない。official-val が epoch1→3 で 0.77→0.83→0.82 と頭打ち前。
+> - **04_01c train-harder 完了=過小学習説 否定**: 10ep でも cdeotte full 0.483（m2 0.622）止まり・val 頭打ち・過学習。**根本原因=160問データ希少×reader事前学習差**（m2=reward-model事前学習で少データ高精度／ModernBERT generic は不足）。**素の reader 差し替えで m2 超えは不可**。`report/04/04_01_reader.md`。
+> - **戦略的分岐（ユーザー判断待ち）**: ①学習データ拡張(cdeotte held-out で train) ②pristine base 確認 ③生成LLM Qwen(fine-tune不要で少データ回避) ④m2据え置き→long-context(04_01b)。
+> - GPU: push受理=30h枠内。submit Cycle04 まだ0本。現ベスト=03_04b 0.855/0.871。
 
 > 更新 2026-06-15: 計画書 `knowledge/03/cycle03_7_hybrid_corpus_plan.md` に沿い 03_05/03_07 を実行中。**push/submit 方針**: 全候補 push で val/recall を取り、submit は間引き点のみ。**考察の型**（設定基準→予測→事後→情報不足→批判的検証）を全 report に適用（memory `feedback-param-basis-and-consideration`）。
 > - **03_05 hybrid (TF-IDF+gte RRF) = WASHOUT 確定・submit 0本**（`report/03/03_05_hybrid.md`）。ゲートA(recall only)は w=0.5 で第1段 r@5 +0.05 と PASS したが、**ゲートB で reranker を通すと改善消失・微減**（post-rerank r@5 公式−0.005/g-ronimo−0.0096、reader MAP@3 も微減）。機序＝reranker が順序を握り recall@50 も天井(0.94)なので第1段 dense 融合は冗長。gte 埋め込みは kernel output `gte_corpus_emb.npy`(1.8GB) に保存済。
@@ -185,6 +230,20 @@
 
 - [ ] Cycle 04: Cycle 03 の最良 RAG × ensemble に戻して最高スコアを取りに行く + 公開 augmentation データ統合
 - [ ] Cycle 05: ModernBERT / Qwen 3 比較
+
+## 週次計画 2026-07-06
+
+**対象期間**: 07-07〜07-12。前週(06-30〜07-05)は push/submit ゼロ(claw-empire ハーネス構築のみ)。
+
+**状況**: Cycle 04 routing 実験は 06-23 で一段落。hard routing は不成立(best +0.012≈0.75SE)だが oracle +0.137 の相補性は実在。04_R2b(m2 全確率ダンプ)は COMPLETE(出力未取得)。確率 ensemble が未検証の捕捉手段として残る。現ベスト=03_04b Public 0.855 / Private 0.871(06-12 以降更新なし)。
+
+| 優先 | kernel dir | 仮説 | 期待効果 | 実施状況 |
+|---|---|---|---|---|
+| 1 | `04_R2_routing_offline` | 確率平均(m2+Qwen)は信号不要で相補性を捕捉する | cdeotte MAP@3 baseline+2SE(≈0.650)超なら次段階へ。m2-short@512 上の測定なので LB 転移には強 m2 再構築が必要 | 未実施(offline・GPU不要) |
+| 2 | `04_DA1_data_augment` | cdeotte held-out で m2 を追加学習しデータ希少を打破 | reader 精度向上の可能性。04_01c で 160問 FT 頭打ちの前例あり、探索的 | 未実施(kernel スカフォールド済@1e3be5f3) |
+| 3 | `04_ENS_ensemble_submit` | 優先1 が有望なら強 m2 上で確率平均を test 提出 | LB 0.871 超の確認。優先1 が +2SE 未満なら実施しない | 未実施(kernel スカフォールド済@1e3be5f3) |
+
+**push/submit 見積り**: push 最大 3(DA1×1 + ENS×2) / submit 最大 1(ENS のみ・ensemble が有望な場合)。優先 1 は offline なので push 不要。
 
 ---
 

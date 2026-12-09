@@ -1,0 +1,21 @@
+{
+  "id": "kunihiro1997/llm-science-exam-04-r0c-chat-probe",
+  "title": "LLM Science Exam 04 R0c chat probe",
+  "code_file": "04_R0c_chat_probe.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": [
+    "mbanaei/all-paraphs-parsed-expanded",
+    "ktgiahieu/bge-reranker-v2-m3",
+    "mohamedsadokaissaoui/bitsandbytes-0-49-2"
+  ],
+  "model_sources": [
+    "qwen-lm/qwen2.5/transformers/7b-instruct/1"
+  ],
+  "competition_sources": ["kaggle-llm-science-exam"],
+  "kernel_sources": []
+}

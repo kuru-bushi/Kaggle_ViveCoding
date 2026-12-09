@@ -1,0 +1,13 @@
+{
+  "id": "kunihiro1997/llm-science-exam-04-01-wiringcheck",
+  "title": "LLM Science Exam 04 01 wiringcheck",
+  "code_file": "04_01_wiringcheck.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}
